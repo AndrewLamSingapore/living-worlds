@@ -198,3 +198,14 @@ h1,h2,h3{font-weight:500}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.stage-tab,.skill-card,.place-aura{transition:none}.skill-card:hover{transform:none}}
 
 .character-demo{margin-top:24px;padding:clamp(14px,3vw,26px);min-width:0}.character-demo select{display:block;max-width:100%;font:inherit;color:var(--cream);background:var(--panel-light);border:1px solid var(--gold-dim);padding:10px;margin:8px 0 12px;border-radius:8px}.character-demo-results{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr));gap:12px;margin:16px 0}.character-demo-results article{padding:14px;border:1px solid var(--border);border-radius:8px;min-width:0}.character-demo-results p{overflow-wrap:anywhere}
+
+
+/* Readable tabletop controls; world map and status colours remain domain-owned. */
+body{font-size:1rem;line-height:1.6}
+.topbar{background:#000000;border-color:#303030}
+.brand small,.preview-indicator,.eyebrow,.release-note p,.chapter-nav-title small,.panel-number,.character-art-label,.character-role,.stat-label,.equipment p,.equipment small,.objective,.objective small,.board-caption,.map-footer,.region-index-heading small,.region-button small,.detail-foot,.journey-status p,.status-badge,.hand-notice,.card-category,.card-cost,.skill-card small,.tabletop-footer{font-size:.875rem;line-height:1.5;letter-spacing:.03em}
+.return-link,.stage-tab,.local-controls button,.local-play-card,.region-button,.preview-actions button{font-size:1rem;line-height:1.4}
+.return-link{display:inline-flex;align-items:center;min-height:44px;color:#FFFFFF}
+.topbar .brand-mark{background:#FFFFFF;color:#000000;box-shadow:none}
+.topbar .brand small,.topbar .preview-indicator{color:#B3B3B3}
+.topbar :focus-visible{outline:3px solid #FFFFFF;outline-offset:3px}

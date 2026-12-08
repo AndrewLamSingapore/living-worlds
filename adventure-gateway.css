@@ -390,3 +390,17 @@ body > header .tag.brand-lockup {
   .mode-card, .gateway-cta { transition: none; }
   .mode-card:hover, .gateway-cta:hover { translate: none; transform: none; }
 }
+
+
+/* Neutral public gateway chrome; retain illustrated worlds and game meaning. */
+body{background-color:#000000;color:#FFFFFF;font-size:1.0625rem;line-height:1.65}
+body>header{background:#000000;border-color:#303030}
+body>header .tag.brand-lockup{color:#FFFFFF}
+body>header #who,.public-related summary{color:#B3B3B3}
+body>header .brand-mark{color:#FFFFFF;background:#0B0B0B;border-color:#777777;box-shadow:none}
+.gateway-opening,.dashboard-hero.gateway-hero{border-color:#303030}
+.gateway-opening h1 em,.gateway-hero h1 em,.gateway-opening .tag{color:#FFFFFF}
+.gateway-cta{font-size:1rem;min-height:44px}
+.gateway-cta-note,.gateway-hero .trust-row span,.board-overlay-trail span,.board-overlay-footer,.tabletop-preview-label,.tabletop-spotlight-copy>.tabletop-spotlight-caution,.opening-edition,.gateway-status,.gateway-hero-footer,.tabletop-spotlight-status,.tabletop-spotlight-stats span{font-size:.875rem;line-height:1.5}
+.world-card .world-action{font-size:1rem}
+body>header :focus-visible,.gateway-hero :focus-visible,.gateway-opening :focus-visible{outline:3px solid #FFFFFF;outline-offset:3px}

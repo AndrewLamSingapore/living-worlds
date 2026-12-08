@@ -23,3 +23,17 @@
 @media(max-width:700px) { .relationship-bridge { margin:2rem 1rem;flex-direction:column;align-items:stretch; }.relationship-actions { align-items:flex-start; }.ecosystem-nav .ecosystem-talk { margin-left:0; } }
 
 .creator-invitation{display:flex;align-items:center;justify-content:space-between;gap:20px;position:relative;padding:18px 22px;margin-top:28px;border:1px solid #c4b5fd35;border-radius:16px;background:linear-gradient(110deg,#c4b5fd0d,#a7f3d009);text-align:left;max-width:900px}.creator-invitation p{margin:0;color:#c8c9d6;font:14px/1.6 system-ui,sans-serif;max-width:590px}.creator-invitation a{color:#bce8d0;font:750 14px/1.4 system-ui,sans-serif;white-space:nowrap;text-decoration:none;padding:12px 0}.creator-invitation a:focus-visible{outline:2px solid #a7f3d0;outline-offset:5px}@media(max-width:600px){.creator-invitation{align-items:flex-start;flex-direction:column;gap:2px;padding:16px}}
+
+
+/* ORQEVIA monochrome shared public cross-product navigation. */
+:root{--eco-night:#000000;--eco-paper:#FFFFFF;--eco-muted:#B3B3B3;--eco-line:#303030;--eco-violet:#B3B3B3;--eco-cyan:#FFFFFF}
+.ecosystem-nav{background:#000000;border-color:#303030}
+.ecosystem-nav a{font-size:1rem;min-height:44px;display:inline-flex;align-items:center}
+.ecosystem-nav a[aria-current=page]{background:#1A1A1A;box-shadow:inset 0 0 0 1px #777777}
+.ecosystem-nav .ecosystem-talk,.relationship-actions .relationship-primary{background:#FFFFFF;color:#000000}
+.ecosystem-cta-primary{background:#FFFFFF!important;color:#000000!important;border-color:#FFFFFF!important;box-shadow:none}
+.ecosystem-nav a:focus-visible,.relationship-bridge a:focus-visible,.creator-invitation a:focus-visible{outline:3px solid #FFFFFF;outline-offset:3px}
+.relationship-bridge,.creator-invitation{background:#0B0B0B;color:#FFFFFF;border-color:#303030}
+.relationship-bridge p,.creator-invitation p{color:#B3B3B3;font-size:1rem}
+.relationship-bridge .relationship-kicker,.relationship-actions a,.creator-invitation a{color:#FFFFFF;font-size:1rem}
+.relationship-actions .relationship-primary{color:#000000}

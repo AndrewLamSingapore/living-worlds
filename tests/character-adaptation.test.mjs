@@ -1,3 +1,4 @@
+import {resolvePerception} from '../src/character-perception.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {projectCharacterMemory} from '../src/character-memory.js';
@@ -61,4 +62,41 @@ test('matched histories diverge only for witnesses, survive serialization and re
   assert.deepEqual(replay.relationshipUpdates,[]);
   assert.deepEqual(replay.receiptIds,[]);
  }
+});
+
+
+// Synthetic spatial perception: no claim that current live worlds have this geometry.
+test('historical perception separates direct sight, sound, absence and sensory obstruction',()=>{
+ const event={id:'scene',campaign_id:'c',turn_no:4,position:{zone:'gate',x:0,y:0},visualRange:5,audibleRange:8,light:40};
+ const npc=(id,overrides={})=>({id,campaign_id:'c',snapshot_turn:4,status:'ACTIVE',position:{zone:'gate',x:2,y:1},visualRange:5,audibleRange:8,minimumLight:20,visualBlocked:false,soundBlocked:false,...overrides});
+ const observers=[
+  npc('direct'),
+  npc('obstructed',{visualBlocked:true}),
+  npc('dark',{minimumLight:60}),
+  npc('quiet',{soundBlocked:true}),
+  npc('distant',{position:{zone:'gate',x:8,y:1}}),
+  npc('boundary',{position:{zone:'gate',x:5,y:0}}),
+  npc('audible-boundary',{position:{zone:'gate',x:8,y:0}}),
+  npc('other-zone',{position:{zone:'market',x:0,y:0}}),
+  npc('inactive',{status:'INCAPACITATED'}),
+  npc('blocked',{visualBlocked:true,soundBlocked:true})
+ ];
+ const request={mode:'synthetic_fixture',campaignId:'c',turn:4,event,observers};
+ const original=structuredClone(request);
+ const result=resolvePerception(request);
+ assert.equal(result.kind,'perception');
+ assert.deepEqual(result.visualWitnessIds,['boundary','direct','quiet']);
+ assert.deepEqual(result.audibleOnlyIds,['audible-boundary','dark','obstructed']);
+ assert.deepEqual(result.evidence.find(x=>x.npcId==='quiet').channels,['visual']);
+ assert.ok(!result.evidence.some(x=>['distant','other-zone','inactive','blocked'].includes(x.npcId)));
+ assert.deepEqual(resolvePerception({...request,observers:[...observers].reverse()}),result);
+ assert.deepEqual(resolvePerception(JSON.parse(JSON.stringify(request))),result);
+ assert.deepEqual(request,original);
+ assert.equal(resolvePerception({...request,observers:[npc('foreign',{campaign_id:'other'})]}).kind,'unavailable');
+ assert.equal(resolvePerception({...request,observers:[npc('future',{snapshot_turn:5})]}).kind,'unavailable');
+ assert.equal(resolvePerception({...request,observers:[npc('duplicate'),npc('duplicate')]}).kind,'unavailable');
+ assert.equal(resolvePerception({...request,mode:'committed_outcome_asserted'}).kind,'unavailable');
+ assert.equal(resolvePerception({...request,event:{...event,turn_no:5}}).kind,'unavailable');
+ const silent=resolvePerception({...request,event:{...event,visualRange:0,audibleRange:0}});
+ assert.deepEqual(silent.evidence,[]);
 });

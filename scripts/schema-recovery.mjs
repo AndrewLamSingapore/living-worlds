@@ -335,6 +335,73 @@ try {
 
   const characterFixture = await verifyCharacterMemoryPostgres({ database: 'candidate', campaign, owner, sql, parallelSql, rejects, pass });
 
+  // Narrow proof over real game-schema rows in the disposable recovery database.
+  // The existing NPC trigger remains active; its broad memory scope is measured,
+  // not silently replaced by the test's single-witness fixture.
+  sql('candidate', `create function character_memory_candidate.commit_canonical_fixture(
+    p_campaign uuid,p_session uuid,p_actor uuid,p_expected integer,p_outcome text)
+    returns jsonb language plpgsql security invoker
+    set search_path=pg_catalog,character_memory_candidate as $canonical$
+    declare member_role text; s public.game_sessions%rowtype; w public.world_clocks%rowtype;
+    witness uuid; next_turn integer; evidence jsonb;
+    begin
+      select role::text into member_role from public.campaign_members
+        where campaign_id=p_campaign and user_id=p_actor and status='ACTIVE' for update;
+      if member_role is null or member_role not in ('OWNER','GM') then raise exception 'canonical_denied'; end if;
+      select * into s from public.game_sessions where id=p_session and campaign_id=p_campaign and status='ACTIVE' for update;
+      if not found or s.turn_count is distinct from p_expected then raise exception 'canonical_stale'; end if;
+      select * into w from public.world_clocks where campaign_id=p_campaign for update;
+      if not found then raise exception 'canonical_clock_missing'; end if;
+      select id into witness from public.npcs where campaign_id=p_campaign and status='ACTIVE' order by id limit 1;
+      if witness is null then raise exception 'canonical_witness_missing'; end if;
+      next_turn:=p_expected+1;
+      evidence:=jsonb_build_object('mode','canonical_schema_fixture','campaign_id',p_campaign,'session_id',p_session,
+        'turn_no',next_turn,'actor_id',p_actor,'rule_revision','fixture-clock-v1','witness_ids',jsonb_build_array(witness));
+      update public.game_sessions set turn_count=next_turn where id=p_session;
+      update public.world_clocks set tick_version=w.tick_version+1,
+        day=w.day+case when w.hour=23 and w.minute=59 then 1 else 0 end,
+        hour=(w.hour+case when w.minute=59 then 1 else 0 end)%24,minute=(w.minute+1)%60 where campaign_id=p_campaign;
+      insert into public.game_turns(session_id,campaign_id,turn_no,speaker,content,metadata)
+        values(p_session,p_campaign,next_turn,'PLAYER','Fixture observes the scene',jsonb_build_object('user_id',p_actor)),
+              (p_session,p_campaign,next_turn,'GM','Fixture clock advances by one minute','{}');
+      insert into public.game_events(campaign_id,correlation_id,event_type,payload)
+        values(p_campaign,p_outcome,'WITNESS_FIXTURE_COMMITTED',evidence);
+      -- This last write intentionally fails on duplicate source: all preceding
+      -- clock, session, transcript, event and legacy trigger writes must roll back.
+      insert into outcome_sources values(p_campaign,p_outcome,'fixture-clock-v1',evidence);
+      return evidence;
+    end $canonical$;
+    revoke all on function character_memory_candidate.commit_canonical_fixture(uuid,uuid,uuid,integer,text) from public,anon,authenticated;`);
+  const canonicalCall = (actor, expected) => `select character_memory_candidate.commit_canonical_fixture('${campaign}','${session}','${actor}',${expected},'canonical-schema-fixture');`;
+  const canonicalSnapshotQuery = `select jsonb_build_object(
+    'session',(select to_jsonb(s) from public.game_sessions s where id='${session}'),
+    'clock',(select to_jsonb(w) from public.world_clocks w where campaign_id='${campaign}'),
+    'turns',(select jsonb_agg(to_jsonb(t) order by t.id) from public.game_turns t where session_id='${session}'),
+    'events',(select jsonb_agg(to_jsonb(e) order by e.id) from public.game_events e where campaign_id='${campaign}'),
+    'memories',(select jsonb_agg(to_jsonb(m)-'embedding' order by m.id) from public.npc_memory m where campaign_id='${campaign}'),
+    'relationships',(select jsonb_agg(to_jsonb(r) order by r.id) from public.npc_relationships r where campaign_id='${campaign}'),
+    'actions',(select jsonb_agg(to_jsonb(a) order by a.id) from public.npc_action_log a where campaign_id='${campaign}'),
+    'source',(select input from character_memory_candidate.outcome_sources where campaign_id='${campaign}' and outcome_id='canonical-schema-fixture'));`;
+  const canonicalBefore = JSON.parse(sql('candidate',canonicalSnapshotQuery));
+  const canonicalRevision = canonicalBefore.session.turn_count;
+  rejects('candidate',canonicalCall(outsider,canonicalRevision),/canonical_denied/);
+  rejects('candidate',`${identity(owner)} ${canonicalCall(owner,canonicalRevision)}`,/permission denied/);
+  assert.deepEqual(JSON.parse(sql('candidate',canonicalSnapshotQuery)),canonicalBefore);
+  const committedWitness=JSON.parse(sql('candidate',canonicalCall(owner,canonicalRevision)));
+  const canonicalAfter=JSON.parse(sql('candidate',canonicalSnapshotQuery));
+  assert.equal(canonicalAfter.session.turn_count,canonicalRevision+1);
+  assert.equal(canonicalAfter.clock.tick_version,canonicalBefore.clock.tick_version+1);
+  assert.equal(canonicalAfter.turns.length,canonicalBefore.turns.length+2);
+  assert.deepEqual(canonicalAfter.source,committedWitness);
+  assert.equal(committedWitness.witness_ids.length,1);
+  const legacyMemories=(canonicalAfter.memories||[]).filter(m=>m.metadata?.turn_no===canonicalRevision+1);
+  assert.ok(legacyMemories.some(m=>m.npc_id!==committedWitness.witness_ids[0]),'legacy trigger still records non-witnesses');
+  rejects('candidate',canonicalCall(owner,canonicalRevision),/canonical_stale/);
+  rejects('candidate',canonicalCall(owner,canonicalRevision+1),/duplicate key/);
+  assert.deepEqual(JSON.parse(sql('candidate',canonicalSnapshotQuery)),canonicalAfter);
+  pass('canonical clock, session, transcript, legacy NPC effects and witness source roll back atomically');
+  pass('legacy broad witness trigger reproduced; scoped replacement remains a separate gate');
+
   prepare('ambiguous'); apply('ambiguous', '0001_game_platform_v1.sql');
   sql('ambiguous', 'alter table public.campaigns add column title text;');
   rejects('ambiguous', migrationText(repair), /Ambiguous game schema/);
@@ -356,6 +423,8 @@ try {
   pass('retired cinematic client permissions and untouched historical record survive restore');
   verifyTabletopPostgresRestore({ sql, database: 'recovered', fixture: tabletopFixture });
   verifyCharacterMemoryRestore({ sql, database: 'recovered', fixture: characterFixture });
+  assert.deepEqual(JSON.parse(sql('recovered',canonicalSnapshotQuery)),canonicalAfter);
+  pass('canonical turn and witness source survive independent restore exactly');
   pass('character memory receipts and relationship projection survive backup restore');
   pass('tabletop receipts, private state and member RLS survive backup restore');
   pass('backup restores to independent empty database with state and RLS retained', `${dump.length} bytes of synthetic fixture backup`);

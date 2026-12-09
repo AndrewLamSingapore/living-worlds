@@ -10,6 +10,14 @@ An independent working prototype of an AI-assisted persistent role-playing platf
 
 This product implements Shared Design Language v1 concepts independently. It owns its runtime, database, secrets and deployment. Optional portfolio event exchange and public navigation connect it to the wider work without transferring game authority.
 
+## Persistent World Intelligence — development track
+
+Living Worlds is developing a sovereign computational world simulator, with RPG and tabletop gameplay as its first applications. The merged synthetic simulation combines witness-specific memory, perception, sourced knowledge, constrained character decisions and faction progression. Its matched histories passed 10,000 quiet-world ticks after one initial interaction. The separate Ashen intelligence practice supports 64 active turns, deterministic journal replay and locally tested mobile/desktop browser play. The private database journal has passed disposable concurrency and restore tests.
+
+**Try locally:** `npm run practice:ashen`, or `npm run dev:tabletop` and open `http://127.0.0.1:8766/_dev/ashen-practice`. This is not the hosted Ashen Gate narrative campaign. NPC recommendations do not execute automatically, and live campaign integration is not commissioned.
+
+[Commissioning register and evidence](docs/WORLD_INTELLIGENCE_COMMISSIONING.md) · [Open commissioning gate #92](https://github.com/AndrewLamSingapore/living-worlds/issues/92). Next: authenticated browser-to-Edge-to-database acceptance, actual NPC action execution, flagship-world integration and independently approved protected staging. Source and live deployment remain separate.
+
 ## Independent device-local tabletop practice
 
 The existing no-save practice remains unchanged. An explicit [device-local practice mode](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice?save=local) records a bounded journal of validated actions and reconstructs game state using the owning deterministic rules. No model inference, account, hosted game API or database is required. This is a device-only teaching adventure, not a server-authoritative campaign or competitive record. Use one tab; clearing browser storage or explicitly clearing the journal deletes progress. The journal allows 256 actions and rejects malformed or incompatible data rather than silently restoring it. Run `npm run dev:tabletop` and open `http://127.0.0.1:8766/tabletop/practice?save=local`; verify with `node --test tests/tabletop-saved-practice.test.mjs`. Source and deployment acceptance remain separate.
@@ -158,7 +166,7 @@ The [ORQEVIA technical-interface retirement register](docs/ORQEVIA_LEGACY_CONTRA
 
 ## Reproducible verification and remaining gates
 
-The next character-intelligence gate is [Issue #92](https://github.com/AndrewLamSingapore/living-worlds/issues/92): matched witnessed-history evaluation, authorized committed outcomes and isolated persistence acceptance. The synthetic tests are not evidence of hosted NPC integration or autonomous execution. See [the qualification record](docs/WORLD_INTELLIGENCE_QUALIFICATION_20261209.md).
+The open character-intelligence commissioning gate is [Issue #92](https://github.com/AndrewLamSingapore/living-worlds/issues/92). See the [commissioning register](docs/WORLD_INTELLIGENCE_COMMISSIONING.md) for merged candidate evidence and remaining end-to-end gates, and the [original qualification record](docs/WORLD_INTELLIGENCE_QUALIFICATION_20261209.md) for the dated audit baseline. Synthetic tests are not evidence of hosted NPC integration or autonomous execution.
 
 `npm ci && npm test` verifies the local candidate. `npm run test:schema-recovery`
 verifies real PostgreSQL/pgvector replay, isolation and dump/restore in a disposable

@@ -28,3 +28,37 @@ test('temperament and high fear can yield cautious observation',()=>{
  const r=recommendCharacterIntent({...input,npc:{...npc,temperament:'cautious'},relationships:[{...projection.relationshipUpdates[0],fear:70}]});
  assert.equal(r.intent,'observe');assert.ok(r.reasons.includes('cautious_high_fear'));
 });
+
+
+test('matched histories diverge only for witnesses, survive serialization and respect replay boundaries',()=>{
+ const outcomes=[
+  {kind:'aid',trust:3,intent:'assist'},
+  {kind:'harm',trust:-4,intent:'patrol'},
+  {kind:'promise_kept',trust:3,intent:'assist'},
+  {kind:'promise_broken',trust:-4,intent:'patrol'},
+  {kind:'neutral',trust:0,intent:'patrol'}
+ ];
+ for(const [i,expected] of outcomes.entries()){
+  const event={...events[0],id:'matched-'+i,outcomeReference:'matched-'+i,directed_effects:[{npc_id:'guard',kind:expected.kind}]};
+  const fixture={mode:'synthetic_fixture',campaignId:'c',characters,events:[event]};
+  const projected=projectCharacterMemory(fixture);
+  assert.equal(projected.kind,'projection');
+  assert.deepEqual(projected.memories.map(m=>m.npc_id),['guard']);
+  assert.equal(projected.relationshipUpdates[0]?.trust??0,expected.trust);
+  const snapshot=JSON.parse(JSON.stringify({memories:projected.memories,relationships:projected.relationshipUpdates}));
+  const adapted={...input,...snapshot};
+  const first=recommendCharacterIntent(adapted);
+  assert.equal(first.intent,expected.intent,expected.kind);
+  assert.equal(first.recall[0].receiptId,event.id);
+  assert.deepEqual(recommendCharacterIntent(JSON.parse(JSON.stringify(adapted))),first);
+  const outsider=recommendCharacterIntent({...adapted,npc:{...npc,id:'merchant'}});
+  assert.equal(outsider.intent,'patrol');
+  assert.deepEqual(outsider.recall,[]);
+  assert.equal(recommendCharacterIntent({...adapted,allowedIntents:['observe']}).intent,'observe');
+  assert.equal(recommendCharacterIntent({...adapted,atTurn:1}).recall.length,0);
+  const replay=projectCharacterMemory({...fixture,relationships:snapshot.relationships,priorReceiptIds:[event.id]});
+  assert.deepEqual(replay.memories,[]);
+  assert.deepEqual(replay.relationshipUpdates,[]);
+  assert.deepEqual(replay.receiptIds,[]);
+ }
+});

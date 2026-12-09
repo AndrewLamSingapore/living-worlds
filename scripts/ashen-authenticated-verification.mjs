@@ -20,7 +20,7 @@ export async function verifyAshenAuthenticatedService({url,publicKey,secretKey,s
  const campaign=checked(await clients[0].from('campaigns').insert({owner_id:owner.id,title:'Isolated Ashen journal service fixture',world_state:{genre:'test'}}).select('id').single()).id;
  const admin=createClient(url,secretKey,opts);
  checked(await admin.from('campaign_members').insert({campaign_id:campaign,user_id:spectator.id,role:'SPECTATOR',status:'ACTIVE'}));
- sql('create schema character_memory_candidate; revoke all on schema character_memory_candidate from public,anon,authenticated;');
+ sql('create schema if not exists character_memory_candidate; revoke all on schema character_memory_candidate from public,anon,authenticated;');
  sql(readFileSync(new URL('./fixtures/ashen-authoritative-journal.sql',import.meta.url),'utf8'));
  sql('insert into character_memory_candidate.ashen_streams(campaign_id) values ('+uid(campaign)+');');
  const verifier=createClient(url,publicKey,opts);

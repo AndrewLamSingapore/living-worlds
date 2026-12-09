@@ -16,7 +16,7 @@ The existing no-save practice remains unchanged. An explicit [device-local pract
 
 ## Independent intelligence replacement
 
-Narration now runs the existing deterministic rule-based narrator unconditionally; ambient provider keys cannot activate an external model. The historical video API retires new generation and polling, preserving only authorized historical metadata. The existing browser-prepared cinematic experience (`cinematics.js`) supplies the active animation. Authentication, campaign membership, quota and database persistence remain required for hosted campaigns. Device-local tabletop remains database-free. This is not a claim of generative-model-equivalent narrative or video quality. Historical provider code remains in Git history. No production deployment has been changed by this candidate.
+Narration now runs the existing deterministic rule-based narrator unconditionally; ambient provider keys cannot activate an external model. The historical video API retires new generation and polling, preserving only authorized historical metadata. The existing browser-prepared cinematic experience (`cinematics.js`) supplies the active animation. Authentication, campaign membership, quota and database persistence remain required for hosted campaigns. Device-local tabletop remains database-free. This is not a claim of generative-model-equivalent narrative or video quality. Historical provider code remains in Git history. Source and deployed behavior must be qualified separately; see the dated production evidence below.
 
 ## Public verification pathway
 
@@ -32,7 +32,7 @@ Authority Engine's live browser evidence pipeline captures its public production
 
 **Inspect the implementation:** [Architecture](#architecture), [verification](#reproducible-verification-and-remaining-gates), [fresh installation](docs/FRESH_INSTALL.md).
 
-**Reproduce and understand the limits:** Use a disposable campaign. Guest continuity is browser-bound; original tabletop board is read-only; separate browser practice is unsaved. Hosted saved tabletop and competitive workers are not established.
+**Reproduce and understand the limits:** Use a disposable campaign. Guest continuity is browser-bound; original tabletop board is read-only; separate browser practice is unsaved by default, with explicit device-local journal saving available. Hosted saved tabletop and competitive workers are not established.
 
 [Public CI history](https://github.com/AndrewLamSingapore/living-worlds/actions). Source, automated checks, live deployment and independently verified outcomes are separate. Public logic is inspectable; private records, credentials and runtime contents remain protected. AI-assisted development is not a claim of unaided authorship.
 
@@ -120,8 +120,8 @@ contracts, live security advisor observations and remaining staging decisions.
 
 ## Architecture
 
-- GM Reasoner: bounded creative/stateful reasoner with deterministic fallback.
-- Selective Cinematic Mode: pivotal turns can produce one cached four-second AI video through Vercel AI Gateway, with asynchronous jobs, per-user/campaign limits and text-first fallback.
+- GM Reasoner: authoritative game mechanics with deterministic rule-based narration on the current narration endpoint; external model inference is disabled on that path.
+- Cinematic experience: prepared browser animation; the historical provider video endpoint no longer starts or polls jobs and exposes only authorized historical metadata.
 - Campaign memory: episodic, semantic, decisions, quests and quest graph.
 - Living entities: player-owned PCs, autonomous NPCs, factions and items.
 - Game Systems v2: multiplayer roles/invites, world clock, rulesets, inventory/equipment, health and deterministic combat.
@@ -146,7 +146,7 @@ The repository intentionally contains no service-role keys or private secrets.
 
 **Game Systems v2 — temporary public guest preview.** Visitors enter with an isolated anonymous identity and can create private campaigns without an email/password login. Guest continuity is browser-bound; clearing browser storage or changing devices can remove access. The temporary mode intentionally produces Supabase anonymous-access advisor warnings, while ownership and campaign-membership predicates remain enforced.
 
-**Production baseline verified 29 November 2026:** the canonical Vercel production deployment and `GET /`, `/tabletop/` and `/api/health` returned healthy HTTP responses at `main` `ceb6696`. The narrative guest preview is live; the existing `/tabletop/` route remains inspection-only. The separate practice route is not a saved session. The live database still lacks tabletop session tables and the `tabletop-action` Edge Function. The [production deployment record and next release gates](docs/PRODUCTION_DEPLOYMENT_STATUS_20261129.md) distinguish these observed facts from the remaining hosted staging and production acceptance requirements.
+**Production baseline verified 29 November 2026:** the canonical Vercel production deployment and `GET /`, `/tabletop/` and `/api/health` returned healthy HTTP responses at `main` `ceb6696`. The narrative guest preview is live; the existing `/tabletop/` route remains inspection-only. The separate practice route is not a hosted saved session. The live database still lacks tabletop session tables and the `tabletop-action` Edge Function. The [production deployment record and next release gates](docs/PRODUCTION_DEPLOYMENT_STATUS_20261129.md) distinguish these observed facts from the remaining hosted staging and production acceptance requirements.
 
 
 ## Status and evidence
@@ -157,6 +157,8 @@ The [ORQEVIA technical-interface retirement register](docs/ORQEVIA_LEGACY_CONTRA
 
 
 ## Reproducible verification and remaining gates
+
+The next character-intelligence gate is [Issue #92](https://github.com/AndrewLamSingapore/living-worlds/issues/92): matched witnessed-history evaluation, authorized committed outcomes and isolated persistence acceptance. The synthetic tests are not evidence of hosted NPC integration or autonomous execution. See [the qualification record](docs/WORLD_INTELLIGENCE_QUALIFICATION_20261209.md).
 
 `npm ci && npm test` verifies the local candidate. `npm run test:schema-recovery`
 verifies real PostgreSQL/pgvector replay, isolation and dump/restore in a disposable
@@ -183,7 +185,7 @@ campaign (batch 2026-10-22, zero retries, under the US$0.03 cap):
 
 [Shared Authority cinematic design standard](https://github.com/AndrewLamSingapore/authority-engine/blob/main/docs/CINEMATIC-STANDARD.md) · [Cinematic showcase source](https://github.com/AndrewLamSingapore/authority-engine/blob/main/src/pages/CinematicShowcase.jsx).
 
-The three illustrated opening worlds and cropped character portraits are reference implementations: [artwork](assets/worlds), [character identity mapping](experience.js), [cinematic sequence](cinematics.js), and [atmosphere styles](atmosphere.css). The [August 31 cast release](https://github.com/AndrewLamSingapore/living-worlds/pull/11) precedes the separate October 22 Higgsfield advertising artwork. The current browser-driven 7.6-second sequence uses prepared images and deterministic animation; optional provider-backed video is a separate capability and is not necessary for this sequence. Retain narrative and game-state authority independently of visual effects.
+The three illustrated opening worlds and cropped character portraits are reference implementations: [artwork](assets/worlds), [character identity mapping](experience.js), [cinematic sequence](cinematics.js), and [atmosphere styles](atmosphere.css). The [August 31 cast release](https://github.com/AndrewLamSingapore/living-worlds/pull/11) precedes the separate October 22 Higgsfield advertising artwork. The current browser-driven 7.6-second sequence uses prepared images and deterministic animation; provider-backed video generation is retired; historical metadata is separate from this sequence. Retain narrative and game-state authority independently of visual effects.
 
 <!-- portfolio-cinematic-alignment-20261202 -->
 ## The wider journey — from experience to possibility

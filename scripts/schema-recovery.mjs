@@ -290,6 +290,39 @@ try {
   assert.equal(sql('candidate', `${identity(outsider)} select public.admit_game_narration('${campaign}');`), 'f');
   pass('turn concurrency, stale-scene rejection and paid-call quota admission');
 
+  // Qualification-only retirement rehearsal on this disposable database.
+  // Do not alter production or historical migration files here.
+  const retiredCinematicFunctions = [
+    'public.reserve_cinematic_job(uuid,integer,text,text)',
+    'public.retry_cinematic_job(uuid)',
+    'public.transition_cinematic_job(uuid,text,jsonb,text,text,text)'
+  ];
+  const historicalJob = '40000000-0000-0000-0000-000000000091';
+  sql('candidate', `${server} insert into public.cinematic_jobs(id,campaign_id,requested_by,source_turn,scene_key,prompt_fingerprint,status)
+    values ('${historicalJob}','${campaign}','${owner}',0,'retirement-fixture',repeat('a',64),'FAILED');`);
+  const historyBefore = sql('candidate', `select to_jsonb(j)::text from public.cinematic_jobs j where id='${historicalJob}';`);
+  for (const signature of retiredCinematicFunctions) {
+    assert.equal(sql('candidate', `select has_function_privilege('authenticated','${signature}','EXECUTE');`), 't');
+    sql('candidate', `revoke execute on function ${signature} from public,anon,authenticated;`);
+    for (const role of ['anon','authenticated']) {
+      assert.equal(sql('candidate', `select has_function_privilege('${role}','${signature}','EXECUTE');`), 'f');
+    }
+    assert.equal(sql('candidate', `select has_function_privilege('service_role','${signature}','EXECUTE');`), 't');
+  }
+  rejects('candidate', `${identity(owner)} select public.reserve_cinematic_job('${campaign}',99,'retirement-fixture',repeat('a',64));`, /permission denied/);
+  rejects('candidate', `${identity(owner)} select public.retry_cinematic_job('${historicalJob}');`, /permission denied/);
+  rejects('candidate', `${identity(owner)} select public.transition_cinematic_job('${historicalJob}','FAILED');`, /permission denied/);
+  assert.equal(sql('candidate', `${identity(owner)} select count(*) from public.cinematic_jobs where id='${historicalJob}';`), '1');
+  assert.equal(sql('candidate', `${identity(outsider)} select count(*) from public.cinematic_jobs where id='${historicalJob}';`), '0');
+  assert.equal(sql('candidate', `select to_jsonb(j)::text from public.cinematic_jobs j where id='${historicalJob}';`), historyBefore);
+  for (const signature of retiredCinematicFunctions) {
+    sql('candidate', `grant execute on function ${signature} to authenticated;`);
+    assert.equal(sql('candidate', `select has_function_privilege('authenticated','${signature}','EXECUTE');`), 't');
+    assert.equal(sql('candidate', `select has_function_privilege('anon','${signature}','EXECUTE');`), 'f');
+  }
+  assert.equal(sql('candidate', `select to_jsonb(j)::text from public.cinematic_jobs j where id='${historicalJob}';`), historyBefore);
+  pass('retired cinematic RPC privilege revocation and rollback preserve historical rows and campaign isolation');
+
   const tabletopFixture = await verifyTabletopPostgres({ database: 'candidate', owner, outsider, campaign,
     sql, parallelSql, rejects, pass });
 

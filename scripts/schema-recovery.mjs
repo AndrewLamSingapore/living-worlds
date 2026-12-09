@@ -402,6 +402,56 @@ try {
   pass('canonical clock, session, transcript, legacy NPC effects and witness source roll back atomically');
   pass('legacy broad witness trigger reproduced; scoped replacement remains a separate gate');
 
+  // Independent fixture campaign; never switch off the legacy trigger outside this disposable test.
+  sql('candidate',readFileSync(new URL('./fixtures/scoped-witness-projection.sql',import.meta.url),'utf8'));
+  const scopedCampaign='20000000-0000-0000-0000-000000000099';
+  sql('candidate',`${identity(owner)} insert into public.campaigns(id,owner_id,title,world_state) values ('${scopedCampaign}','${owner}','Witness qualification','{"starter_id":"ashen-gate"}');`);
+  const scopedSession=sql('candidate',`select id from public.game_sessions where campaign_id='${scopedCampaign}' limit 1;`);
+  const scopedNpcs=JSON.parse(sql('candidate',`select json_agg(id order by id) from public.npcs where campaign_id='${scopedCampaign}' and status='ACTIVE';`));
+  assert.ok(scopedNpcs.length>=3);
+  const [directWitness,neutralWitness,absentWitness]=scopedNpcs;
+  const scopedCall=(turn)=>`select character_memory_candidate.project_scoped_fixture('${scopedCampaign}','${scopedSession}',${turn});`;
+  const scopedSnapshotQuery=`select jsonb_build_object(
+   'memory',(select jsonb_agg(to_jsonb(m)-'embedding' order by m.id) from public.npc_memory m where campaign_id='${scopedCampaign}'),
+   'relationships',(select jsonb_agg(to_jsonb(r) order by r.id) from public.npc_relationships r where campaign_id='${scopedCampaign}'),
+   'sources',(select jsonb_agg(to_jsonb(s) order by turn_no) from character_memory_candidate.scoped_outcomes s where campaign_id='${scopedCampaign}'));`;
+  const preScoped=JSON.parse(sql('candidate',scopedSnapshotQuery));
+  // With the legacy trigger active, establish unrelated historical data first.
+  sql('candidate',`insert into public.game_turns(session_id,campaign_id,turn_no,speaker,content,metadata) values
+   ('${scopedSession}','${scopedCampaign}',1,'PLAYER','Fixture observe','{"user_id":"${owner}"}'),
+   ('${scopedSession}','${scopedCampaign}',1,'GM','Historical legacy fixture','{}');`);
+  const historyScoped=JSON.parse(sql('candidate',scopedSnapshotQuery));
+  // Rehearse a selected turn with legacy processing suppressed in one transaction.
+  // Re-enable before commit; no global trigger change persists.
+  sql('candidate',`alter table public.game_turns disable trigger game_turns_record_living_characters;
+   insert into character_memory_candidate.scoped_outcomes(campaign_id,session_id,turn_no,actor_id,witness_ids,directed_npc,rule_revision) values
+    ('${scopedCampaign}','${scopedSession}',2,'${owner}',array['${directWitness}'::uuid,'${neutralWitness}'::uuid],'${directWitness}','fixture-aid-v1');
+   insert into public.game_turns(session_id,campaign_id,turn_no,speaker,content,metadata) values
+    ('${scopedSession}','${scopedCampaign}',2,'PLAYER','Fixture aid','{"user_id":"${owner}"}'),
+    ('${scopedSession}','${scopedCampaign}',2,'GM','Scoped aid resolved','{}');
+   update public.npcs set status='MISSING' where id='${neutralWitness}';
+   alter table public.game_turns enable trigger game_turns_record_living_characters;`);
+  const pendingScoped=JSON.parse(sql('candidate',scopedSnapshotQuery));
+  assert.deepEqual(pendingScoped.memory,historyScoped.memory);
+  assert.deepEqual(pendingScoped.relationships,historyScoped.relationships);
+  rejects('candidate',`${identity(owner)} ${scopedCall(2)}`,/permission denied/);
+  rejects('candidate',scopedCall(99),/scoped_source_missing/);
+  const projectionRace=await Promise.all([parallelSql('candidate',scopedCall(2)),parallelSql('candidate',scopedCall(2))]);
+  assert.deepEqual(projectionRace.sort(),['f','t']);
+  const scopedAfter=JSON.parse(sql('candidate',scopedSnapshotQuery));
+  const scopedMemory=(scopedAfter.memory||[]).filter(m=>m.metadata?.origin==='scoped-witness-fixture');
+  assert.deepEqual(scopedMemory.map(m=>m.npc_id).sort(),[directWitness,neutralWitness].sort());
+  assert.ok(!scopedMemory.some(m=>m.npc_id===absentWitness));
+  assert.deepEqual((scopedAfter.memory||[]).filter(m=>m.metadata?.origin!=='scoped-witness-fixture'),historyScoped.memory||[]);
+  const baselineTrust=(historyScoped.relationships||[]).find(x=>x.npc_id===directWitness&&x.target_id===owner)?.trust??0;
+  assert.equal(scopedAfter.relationships.find(x=>x.npc_id===directWitness&&x.target_id===owner).trust,baselineTrust+3);
+  assert.deepEqual(scopedAfter.relationships.filter(x=>x.npc_id!==directWitness),(historyScoped.relationships||[]).filter(x=>x.npc_id!==directWitness));
+  assert.equal(scopedAfter.sources[0].projected,true);
+  assert.equal(sql('candidate',scopedCall(2)),'f');
+  assert.deepEqual(JSON.parse(sql('candidate',scopedSnapshotQuery)),scopedAfter);
+  assert.equal(sql('candidate',"select tgenabled from pg_trigger where tgrelid='public.game_turns'::regclass and tgname='game_turns_record_living_characters';"),'O');
+  pass('scoped canonical NPC projection preserves historical memory and isolates witnesses, directed trust and concurrent replay');
+
   prepare('ambiguous'); apply('ambiguous', '0001_game_platform_v1.sql');
   sql('ambiguous', 'alter table public.campaigns add column title text;');
   rejects('ambiguous', migrationText(repair), /Ambiguous game schema/);
@@ -425,6 +475,9 @@ try {
   verifyCharacterMemoryRestore({ sql, database: 'recovered', fixture: characterFixture });
   assert.deepEqual(JSON.parse(sql('recovered',canonicalSnapshotQuery)),canonicalAfter);
   pass('canonical turn and witness source survive independent restore exactly');
+  assert.deepEqual(JSON.parse(sql('recovered',scopedSnapshotQuery)),scopedAfter);
+  assert.equal(sql('recovered',scopedCall(2)),'f');
+  pass('scoped witness evidence, memory and replay boundary survive restore');
   pass('character memory receipts and relationship projection survive backup restore');
   pass('tabletop receipts, private state and member RLS survive backup restore');
   pass('backup restores to independent empty database with state and RLS retained', `${dump.length} bytes of synthetic fixture backup`);

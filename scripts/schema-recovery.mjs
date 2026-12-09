@@ -1,3 +1,4 @@
+import {verifyAshenJournal,verifyAshenJournalRestore} from './ashen-journal-postgres.mjs';
 /** Disposable PostgreSQL/pgvector replay. Never accepts a database URL or credentials. */
 import assert from 'node:assert/strict';
 import { execFileSync, spawn } from 'node:child_process';
@@ -452,6 +453,8 @@ try {
   assert.equal(sql('candidate',"select tgenabled from pg_trigger where tgrelid='public.game_turns'::regclass and tgname='game_turns_record_living_characters';"),'O');
   pass('scoped canonical NPC projection preserves historical memory and isolates witnesses, directed trust and concurrent replay');
 
+  const ashenJournal=await verifyAshenJournal({database:'candidate',campaign,owner,outsider,sql,parallelSql,rejects,pass});
+
   prepare('ambiguous'); apply('ambiguous', '0001_game_platform_v1.sql');
   sql('ambiguous', 'alter table public.campaigns add column title text;');
   rejects('ambiguous', migrationText(repair), /Ambiguous game schema/);
@@ -478,6 +481,7 @@ try {
   assert.deepEqual(JSON.parse(sql('recovered',scopedSnapshotQuery)),scopedAfter);
   assert.equal(sql('recovered',scopedCall(2)),'f');
   pass('scoped witness evidence, memory and replay boundary survive restore');
+  verifyAshenJournalRestore({database:'recovered',fixture:ashenJournal,sql,rejects,pass});
   pass('character memory receipts and relationship projection survive backup restore');
   pass('tabletop receipts, private state and member RLS survive backup restore');
   pass('backup restores to independent empty database with state and RLS retained', `${dump.length} bytes of synthetic fixture backup`);

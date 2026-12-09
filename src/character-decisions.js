@@ -43,11 +43,14 @@ export function decideCharacterAction({adaptation,knowledge,objectiveSnapshot,op
    const evidenceIds=new Set();
    let reason=null;
    for(const q of o.requires){
-     const claims=own.filter(k=>k.claimId===q.claimId);
-     if(claims.some(k=>k.content!==q.content)){reason='conflicting_claim';break;}
      const channel=q.policy.endsWith('visual')?'visual':'audible';
-     const match=claims.find(k=>k.content===q.content&&k.originChannel===channel&&
+     const claims=own.filter(k=>k.claimId===q.claimId&&k.originChannel===channel&&
        (q.policy.startsWith('reported_or_')||k.kind==='firsthand_observation'));
+     // Different sensory modalities do not contradict each other merely because
+     // their descriptions differ. Only evidence admitted by this requirement
+     // can support or contradict its exact typed claim.
+     if(claims.some(k=>k.content!==q.content)){reason='conflicting_claim';break;}
+     const match=claims.find(k=>k.content===q.content);
      if(!match){reason='insufficient_scoped_evidence';break;}
      evidenceIds.add(match.id);
    }

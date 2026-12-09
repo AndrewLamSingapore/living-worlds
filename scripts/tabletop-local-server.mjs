@@ -12,6 +12,8 @@ import { createLocalTabletopRpc, LOCAL_ACTOR_ID, LOCAL_CAMPAIGN_ID } from '../sr
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const HOST = '127.0.0.1';
+const config = JSON.parse(await readFile(path.join(ROOT, 'vercel.json'), 'utf8'));
+const securityHeaders = Object.fromEntries(config.headers.find(rule => rule.source === '/(.*)').headers.map(({key,value}) => [key,value]));
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 
@@ -65,7 +67,7 @@ export async function startLocalTabletopServer({ port = 8766 } = {}) {
     if (!file || !['GET', 'HEAD'].includes(req.method)) return reply(404, 'Not found');
     try {
       const bytes = await readFile(path.join(ROOT, file));
-      res.writeHead(200, { 'Content-Type': MIME[path.extname(file)], 'Cache-Control': 'no-store',
+      res.writeHead(200, { ...securityHeaders, 'Content-Type': MIME[path.extname(file)], 'Cache-Control': 'no-store',
         'X-Content-Type-Options': 'nosniff' });
       return res.end(req.method === 'HEAD' ? undefined : bytes);
     } catch { return reply(404, 'Not found'); }

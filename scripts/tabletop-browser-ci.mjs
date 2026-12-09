@@ -1,29 +1,88 @@
 /** P4F browser acceptance: real Chromium + original disposable local server. */
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
+import { readFile } from 'node:fs/promises';
+import { join, extname } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { startLocalTabletopServer } from './tabletop-local-server.mjs';
 
 if (process.argv.length !== 2) throw new Error('P4F takes no target URLs or credentials');
 
 let browser;
+
+/** Replay the actual public frontend under the exact candidate CSP.
+ * Synthetic origin and runtime config; only GET/HEAD module reads to esm.sh
+ * can leave the browser. Auth/API requests are intercepted, never transmitted.
+ */
+async function verifyPublicContentPolicy() {
+  const origin = 'https://living-worlds-policy-fixture.invalid';
+  const authOrigin = 'https://auth-policy-fixture.invalid';
+  const root = fileURLToPath(new URL('../', import.meta.url));
+  const config = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
+  const headers = Object.fromEntries(config.headers.find(r => r.source === '/(.*)').headers.map(h => [h.key,h.value]));
+  const contentTypes = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.woff2':'font/woff2', '.jpg':'image/jpeg', '.mp3':'audio/mpeg' };
+  const context = await browser.newContext({serviceWorkers:'block', viewport:{width:1280,height:850}});
+  const violations = [], errors = [], modules = [];
+  await context.exposeFunction('__publicPolicyViolation', detail => violations.push(detail));
+  await context.addInitScript(() => document.addEventListener('securitypolicyviolation', e => {
+    if(e.disposition === 'enforce') window.__publicPolicyViolation({directive:e.effectiveDirective,blocked:e.blockedURI});
+  }));
+  await context.route('**/*', async route => {
+    const req = route.request(), target = new URL(req.url());
+    const read = ['GET','HEAD'].includes(req.method());
+    if (target.origin === 'https://esm.sh' && read && req.resourceType() === 'script') return route.continue();
+    if (target.origin === authOrigin) return route.fulfill({status:400,headers:{'access-control-allow-origin':origin,'access-control-allow-headers':'*','access-control-allow-methods':'GET,POST,OPTIONS'},json:{code:'fixture_auth_denied',msg:'Synthetic auth denied'}});
+    if (target.origin !== origin || !read) return route.abort();
+    if (target.pathname === '/api/runtime-config') return route.fulfill({status:200,json:{supabaseUrl:authOrigin,supabaseKey:'synthetic-public-test-key'}});
+    let relative = target.pathname === '/' ? 'index.html' : target.pathname === '/tabletop/practice' ? 'tabletop/index.html' : target.pathname.slice(1);
+    if (!/^[a-zA-Z0-9_./-]+$/.test(relative) || relative.split('/').some(x => x === '..' || x.startsWith('.')) || !contentTypes[extname(relative)]) return route.fulfill({status:404,body:'Not found'});
+    if (!(/^[a-zA-Z0-9_-]+\.(html|js|css|svg)$/.test(relative) || /^(src|tabletop|assets|supabase\/functions\/_shared)\//.test(relative))) return route.fulfill({status:404,body:'Not found'});
+    try { return route.fulfill({status:200,headers:{...headers,'content-type':contentTypes[extname(relative)]},body:await readFile(join(root,relative))}); }
+    catch { return route.fulfill({status:404,body:'Not found'}); }
+  });
+  const page = await context.newPage();
+  page.on('pageerror', e=>errors.push(e.message));
+  page.on('response', r=>{ if (new URL(r.url()).origin === 'https://esm.sh' && r.ok()) modules.push(r.url()); });
+  try {
+    const response = await page.goto(origin+'/',{waitUntil:'domcontentloaded'});
+    assert.ok((await response.headerValue('content-security-policy')).includes("script-src 'self' https://esm.sh"));
+    await page.locator('#auth h1').waitFor({state:'visible'});
+    await page.locator('#soundToggle').waitFor({state:'visible'});
+    await page.locator('#guestRetry').waitFor({state:'visible',timeout:30000});
+    assert.ok(modules.some(u=>u.includes('@supabase/supabase-js')), 'actual external Supabase module response missing');
+    assert.deepEqual(errors,[], 'public homepage JS errors');
+    assert.deepEqual(violations,[], 'public homepage enforced CSP violations');
+    await page.goto(origin+'/tabletop/practice',{waitUntil:'domcontentloaded'});
+    await page.locator('#characterDemo').getByRole('heading',{name:'What characters remember'}).waitFor();
+    assert.deepEqual(errors,[], 'public practice JS errors');
+    assert.deepEqual(violations,[], 'public practice enforced CSP violations');
+    console.log('PASS candidate public homepage and practice with actual esm.sh module, synthetic denied auth and no live writes');
+  } finally { await context.close(); }
+}
 async function withFixture(viewport, check) {
   const fixture = await startLocalTabletopServer({ port: 0 });
   const context = await browser.newContext({ viewport,
     isMobile: viewport.width < 500, hasTouch: viewport.width < 500 });
   const page = await context.newPage();
   const errors = [];
+  const violations = [];
+  await page.exposeFunction('__recordPolicyViolation', detail => violations.push(detail));
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce') window.__recordPolicyViolation({directive:e.effectiveDirective}); }));
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
     const target = new URL(request.url());
     if (target.hostname !== '127.0.0.1') errors.push('external_network_request');
   });
   try {
-    await page.goto(fixture.url, { waitUntil: 'domcontentloaded' });
+    const response = await page.goto(fixture.url, { waitUntil: 'domcontentloaded' });
+    const policy = await response.headerValue('content-security-policy');
+    assert.ok(policy.includes("script-src 'self' https://esm.sh; script-src-attr 'none'"), 'candidate script policy missing');
     await page.getByRole('button', { name: 'Start adventure' }).waitFor();
     assert.match(await page.title(), /Local Tabletop Playtest/);
     assert.match(await page.locator('.preview-indicator').textContent(), /LOCAL PLAYTEST/i);
     await check({ page, fixture });
     assert.deepEqual(errors, [], 'no browser JS errors or external network requests');
+    assert.deepEqual(violations, [], 'no enforced policy violations across fixture journey');
   } finally {
     await context.close();
     await fixture.close();
@@ -136,6 +195,7 @@ try {
       console.log('PASS Chinese local board '+width+'px: movement validation, reload, defeat, restart; no server actions');
     });
   }
+  await verifyPublicContentPolicy();
   console.log('PASS P4F all disposable Chromium tabletop browser checks');
 } catch (error) {
   console.error('FAIL P4F browser acceptance: ' + error.message.slice(0, 2000));

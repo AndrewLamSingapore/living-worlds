@@ -19,7 +19,7 @@ export async function verifyCharacterAuthorization({database,campaign,owner,sql,
   revision integer not null check(revision>=0));
   revoke all on character_memory_candidate.turn_state from public,anon,authenticated;
   create function character_memory_candidate.commit_fixture_turn(p_campaign uuid,p_actor uuid,p_expected integer,p_source text,p_input jsonb)
-  returns void language plpgsql security invoker set search_path=pg_catalog,character_memory_candidate as $
+  returns void language plpgsql security invoker set search_path=pg_catalog,character_memory_candidate as $fixture$
   declare current_state turn_state%rowtype; ev jsonb; next_turn bigint; member_role text;
   begin
    select role::text into member_role from public.campaign_members where campaign_id=p_campaign and user_id=p_actor and status='ACTIVE' for update;
@@ -37,7 +37,7 @@ export async function verifyCharacterAuthorization({database,campaign,owner,sql,
     or jsonb_typeof(ev->'directed_effects') is distinct from 'array' then raise exception 'fixture_turn_invalid'; end if;
    update turn_state set last_turn=next_turn,revision=revision+1 where campaign_id=p_campaign;
    insert into outcome_sources values(p_campaign,ev->>'id',p_source,p_input);
-  end $;
+  end $fixture$;
   revoke all on function character_memory_candidate.commit_fixture_turn(uuid,uuid,integer,text,jsonb) from public,anon,authenticated;`);
  exec('insert into character_memory_candidate.turn_state values ('+uuid(campaign)+',2,0);');
  const turnCall=(actor,revision,source,fixture)=>'select character_memory_candidate.commit_fixture_turn('+[uuid(campaign),uuid(actor),revision,lit(source),json(fixture)].join(',')+');';

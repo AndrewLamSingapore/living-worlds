@@ -14,7 +14,7 @@
 
 ## 独立智能替代方案
 
-旁白现在无条件运行现有确定性基于规则的叙述器；环境供应商密钥无法激活外部模型。历史视频 API 退役新的生成与轮询，仅保留经授权的历史元数据。现有浏览器备好的电影级体验（`cinematics.js`）提供活动动画。托管战役仍需要认证、战役成员资格、配额与数据库持久化。设备本地桌游保持无数据库。这不是生成模型等效叙事或视频质量的声明。历史供应商代码仍保留在 Git 历史中。该候选版本未更改任何生产部署。
+旁白现在无条件运行现有确定性基于规则的叙述器；环境供应商密钥无法激活外部模型。历史视频 API 退役新的生成与轮询，仅保留经授权的历史元数据。现有浏览器备好的电影级体验（`cinematics.js`）提供活动动画。托管战役仍需要认证、战役成员资格、配额与数据库持久化。设备本地桌游保持无数据库。这不是生成模型等效叙事或视频质量的声明。历史供应商代码仍保留在 Git 历史中。源码与部署行为必须分别验收；参见下方带日期的生产证据。
 
 ## 公开验证路径
 
@@ -30,7 +30,7 @@ Authority Engine 的在线浏览器证据流水线使用 Chromium 与 WebKit 捕
 
 **查看实现：** [架构](#architecture)、[验证](#reproducible-verification-and-remaining-gates)、[全新安装](docs/FRESH_INSTALL.md)。
 
-**复现并理解其边界：** 使用一次性战役。访客连续性绑定于浏览器；原始桌游棋盘只读；独立浏览器练习不存档。托管可存档桌游与竞技工作器尚未确立。
+**复现并理解其边界：** 使用一次性战役。访客连续性绑定于浏览器；原始桌游棋盘只读；独立浏览器练习默认不存档，可显式选择设备本地日志存档。托管可存档桌游与竞技工作器尚未确立。
 
 [公开 CI 历史](https://github.com/AndrewLamSingapore/living-worlds/actions)。源码、自动化检查、在线部署与独立验证结果是不同的事物。公开逻辑可供审查；私有记录、凭证与运行时内容保持受保护。AI 辅助开发并不等同于无人辅助的原创声明。
 
@@ -68,8 +68,8 @@ ORQEVIA 的公开演示将本项目连接到 Andrew 更广泛的工作。公开�
 
 ## 架构
 
-- GM 推理器：有界创意/有状态推理器，带确定性回退。
-- 选择性电影级模式：关键回合可经 Vercel AI Gateway 生成一段四秒缓存 AI 视频，带异步作业、每用户/战役限额与文本优先回退。
+- GM 推理器：权威游戏机制与当前旁白端点的确定性规则叙述；该路径已禁用外部模型推理。
+- 电影级体验：浏览器预制动画；历史供应商视频端点不再启动或轮询作业，仅提供经授权的历史元数据。
 - 战役记忆：情节式、语义式、决策、任务与任务图谱。
 - 活实体：玩家拥有的 PC、自主 NPC、派系与物品。
 - Game Systems v2：多人角色/邀请、世界时钟、规则集、库存/装备、生命值与确定性战斗。
@@ -94,7 +94,7 @@ ORQEVIA 的公开演示将本项目连接到 Andrew 更广泛的工作。公开�
 
 **Game Systems v2 —— 临时公开访客预览。** 访客以隔离的匿名身份进入，无需邮箱/密码登录即可创建私有战役。访客连续性绑定于浏览器；清除浏览器存储或更换设备可能失去访问。临时模式有意产生 Supabase 匿名访问顾问警告，同时所有权与战役成员资格谓词保持强制执行。
 
-**生产基线已于 2026 年 11 月 29 日验证：** 规范 Vercel 生产部署与 `GET /`、`/tabletop/` 及 `/api/health` 在 `main` `ceb6696` 返回健康 HTTP 响应。叙事访客预览在线；现有 `/tabletop/` 路由仍仅检视。独立练习路由不是已保存会话。在线数据库仍缺桌游会话表与 `tabletop-action` Edge Function。[生产部署记录与下一发布门槛](docs/PRODUCTION_DEPLOYMENT_STATUS_20261129.md) 将这些观测事实与剩余托管暂存及生产验收要求区分开。
+**生产基线已于 2026 年 11 月 29 日验证：** 规范 Vercel 生产部署与 `GET /`、`/tabletop/` 及 `/api/health` 在 `main` `ceb6696` 返回健康 HTTP 响应。叙事访客预览在线；现有 `/tabletop/` 路由仍仅检视。独立练习路由不是托管存档会话。在线数据库仍缺桌游会话表与 `tabletop-action` Edge Function。[生产部署记录与下一发布门槛](docs/PRODUCTION_DEPLOYMENT_STATUS_20261129.md) 将这些观测事实与剩余托管暂存及生产验收要求区分开。
 
 
 ## 状态与证据
@@ -105,6 +105,8 @@ ORQEVIA 的公开演示将本项目连接到 Andrew 更广泛的工作。公开�
 
 
 ## 可复现验证与剩余门槛
+
+角色智能的下一验收门槛见 [Issue #92](https://github.com/AndrewLamSingapore/living-worlds/issues/92)：配对见证历史评估、授权的已提交结果与隔离持久化验收。合成测试不代表托管 NPC 集成或自主执行已通过。参见[验收记录](docs/WORLD_INTELLIGENCE_QUALIFICATION_20261209.md)。
 
 `npm ci && npm test` 验证本地候选。`npm run test:schema-recovery` 在一次离线容器中验证真实 PostgreSQL/pgvector 回放、隔离与转储/恢复；固定镜像与历史迁移冲突见 [DATABASE_RECOVERY.md](docs/DATABASE_RECOVERY.md)。它不部署服务或修复生产迁移历史。
 
@@ -122,7 +124,7 @@ ORQEVIA 的公开演示将本项目连接到 Andrew 更广泛的工作。公开�
 
 [共享 Authority 电影级设计标准](https://github.com/AndrewLamSingapore/authority-engine/blob/main/docs/CINEMATIC-STANDARD.md) · [电影级展示源码](https://github.com/AndrewLamSingapore/authority-engine/blob/main/src/pages/CinematicShowcase.jsx)。
 
-三个插图开场世界与裁剪角色肖像为参考实现：[插画](assets/worlds)、[角色身份映射](experience.js)、[电影级序列](cinematics.js) 与[氛围样式](atmosphere.css)。[8 月 31 日角色发布](https://github.com/AndrewLamSingapore/living-worlds/pull/11) 先于 10 月 22 日的 Higgsfield 广告插画。当前浏览器驱动的 7.6 秒序列使用备好的图像与确定性动画；可选供应商视频是独立能力，并非该序列所必需。叙事与游戏状态权限独立于视觉效果。
+三个插图开场世界与裁剪角色肖像为参考实现：[插画](assets/worlds)、[角色身份映射](experience.js)、[电影级序列](cinematics.js) 与[氛围样式](atmosphere.css)。[8 月 31 日角色发布](https://github.com/AndrewLamSingapore/living-worlds/pull/11) 先于 10 月 22 日的 Higgsfield 广告插画。当前浏览器驱动的 7.6 秒序列使用备好的图像与确定性动画；供应商视频生成已退役，历史元数据独立于该序列。叙事与游戏状态权限独立于视觉效果。
 
 <!-- portfolio-cinematic-alignment-20261202 -->
 ## 更广阔的旅程 —— 从经验到可能

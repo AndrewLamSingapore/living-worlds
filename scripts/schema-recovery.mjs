@@ -301,9 +301,14 @@ try {
   sql('candidate', `${server} insert into public.cinematic_jobs(id,campaign_id,requested_by,source_turn,scene_key,prompt_fingerprint,status)
     values ('${historicalJob}','${campaign}','${owner}',0,'retirement-fixture',repeat('a',64),'FAILED');`);
   const historyBefore = sql('candidate', `select to_jsonb(j)::text from public.cinematic_jobs j where id='${historicalJob}';`);
+  const retireSql = readFileSync(new URL('../supabase/release-candidates/retire-cinematic-client-writes.sql', import.meta.url), 'utf8');
+  const rollbackSql = readFileSync(new URL('../supabase/release-candidates/restore-cinematic-client-execute.sql', import.meta.url), 'utf8');
   for (const signature of retiredCinematicFunctions) {
     assert.equal(sql('candidate', `select has_function_privilege('authenticated','${signature}','EXECUTE');`), 't');
-    sql('candidate', `revoke execute on function ${signature} from public,anon,authenticated;`);
+  }
+  sql('candidate', retireSql);
+  sql('candidate', retireSql); // Exact candidate must be idempotent.
+  for (const signature of retiredCinematicFunctions) {
     for (const role of ['anon','authenticated']) {
       assert.equal(sql('candidate', `select has_function_privilege('${role}','${signature}','EXECUTE');`), 'f');
     }
@@ -315,13 +320,15 @@ try {
   assert.equal(sql('candidate', `${identity(owner)} select count(*) from public.cinematic_jobs where id='${historicalJob}';`), '1');
   assert.equal(sql('candidate', `${identity(outsider)} select count(*) from public.cinematic_jobs where id='${historicalJob}';`), '0');
   assert.equal(sql('candidate', `select to_jsonb(j)::text from public.cinematic_jobs j where id='${historicalJob}';`), historyBefore);
+  sql('candidate', rollbackSql);
+  sql('candidate', rollbackSql); // Exact rollback must also be idempotent.
   for (const signature of retiredCinematicFunctions) {
-    sql('candidate', `grant execute on function ${signature} to authenticated;`);
     assert.equal(sql('candidate', `select has_function_privilege('authenticated','${signature}','EXECUTE');`), 't');
     assert.equal(sql('candidate', `select has_function_privilege('anon','${signature}','EXECUTE');`), 'f');
   }
   assert.equal(sql('candidate', `select to_jsonb(j)::text from public.cinematic_jobs j where id='${historicalJob}';`), historyBefore);
-  pass('retired cinematic RPC privilege revocation and rollback preserve historical rows and campaign isolation');
+  sql('candidate', retireSql);
+  pass('exact retirement and rollback SQL are idempotent and preserve historical rows and campaign isolation');
 
   const tabletopFixture = await verifyTabletopPostgres({ database: 'candidate', owner, outsider, campaign,
     sql, parallelSql, rejects, pass });
@@ -341,6 +348,12 @@ try {
   docker(['exec', '-i', container, 'pg_restore', '--exit-on-error', '-U', 'postgres', '-d', 'recovered'], dump);
   assert.equal(fingerprint('recovered'), saved);
   assert.equal(sql('recovered', `${identity(outsider)} select count(*) from public.campaigns;`), '0');
+  for (const signature of retiredCinematicFunctions) {
+    assert.equal(sql('recovered', `select has_function_privilege('authenticated','${signature}','EXECUTE');`), 'f');
+    assert.equal(sql('recovered', `select has_function_privilege('service_role','${signature}','EXECUTE');`), 't');
+  }
+  assert.equal(sql('recovered', `select to_jsonb(j)::text from public.cinematic_jobs j where id='${historicalJob}';`), historyBefore);
+  pass('retired cinematic client permissions and untouched historical record survive restore');
   verifyTabletopPostgresRestore({ sql, database: 'recovered', fixture: tabletopFixture });
   verifyCharacterMemoryRestore({ sql, database: 'recovered', fixture: characterFixture });
   pass('character memory receipts and relationship projection survive backup restore');

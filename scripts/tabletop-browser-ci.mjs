@@ -12,18 +12,24 @@ async function withFixture(viewport, check) {
     isMobile: viewport.width < 500, hasTouch: viewport.width < 500 });
   const page = await context.newPage();
   const errors = [];
+  const violations = [];
+  await page.exposeFunction('__recordPolicyViolation', detail => violations.push(detail));
+  await page.addInitScript(() => document.addEventListener('securitypolicyviolation', e => { if (e.disposition === 'enforce') window.__recordPolicyViolation({directive:e.effectiveDirective}); }));
   page.on('pageerror', error => errors.push(error.message));
   page.on('request', request => {
     const target = new URL(request.url());
     if (target.hostname !== '127.0.0.1') errors.push('external_network_request');
   });
   try {
-    await page.goto(fixture.url, { waitUntil: 'domcontentloaded' });
+    const response = await page.goto(fixture.url, { waitUntil: 'domcontentloaded' });
+    const policy = await response.headerValue('content-security-policy');
+    assert.ok(policy.includes("script-src 'self' https://esm.sh; script-src-attr 'none'"), 'candidate script policy missing');
     await page.getByRole('button', { name: 'Start adventure' }).waitFor();
     assert.match(await page.title(), /Local Tabletop Playtest/);
     assert.match(await page.locator('.preview-indicator').textContent(), /LOCAL PLAYTEST/i);
     await check({ page, fixture });
     assert.deepEqual(errors, [], 'no browser JS errors or external network requests');
+    assert.deepEqual(violations, [], 'no enforced policy violations across fixture journey');
   } finally {
     await context.close();
     await fixture.close();

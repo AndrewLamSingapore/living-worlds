@@ -1,0 +1,36 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {replayAshenPractice,playAshenPractice,describeAshenPractice,MAX_PRACTICE_TURNS} from '../src/ashen-intelligence-practice.js';
+const character=(r,id)=>describeAshenPractice(r).characters.find(c=>c.id===id);
+test('Ashen Gate practice choices diverge and reported knowledge stays secondhand',()=>{
+ const a=playAshenPractice([],'aid'),h=playAshenPractice([],'harm');
+ assert.equal(a.kind,'practice');assert.equal(h.kind,'practice');
+ assert.equal(character(a,'guard').trust,3);assert.equal(character(h,'guard').trust,-4);
+ assert.equal(character(a,'guard').recommendedIntent,'assist');assert.equal(character(h,'guard').recommendedIntent,'patrol');
+ assert.equal(character(a,'observer').witnessedEvents,1);assert.equal(character(a,'observer').trust,0);
+ assert.equal(character(a,'merchant').knowledge[0].content,'Heard activity nearby');
+ assert.equal(character(a,'absent').knowledge.length,0);
+ const report=playAshenPractice(a.journal,'report');
+ assert.equal(report.kind,'practice');
+ assert.equal(character(report,'merchant').knowledge.find(k=>k.kind==='reported_claim').origin,'guard');
+ assert.equal(character(report,'merchant').recommendedIntent,'patrol');
+ assert.equal(playAshenPractice(report.journal,'report').kind,'unavailable');
+ assert.deepEqual(replayAshenPractice(JSON.parse(JSON.stringify(report.journal))),report);
+ assert.deepEqual(a.journal,['aid']);
+ const next=playAshenPractice(report.journal,'harm');
+ assert.equal(character(next,'guard').trust,-1);
+ assert.equal(character(next,'guard').recommendedIntent,'patrol');
+ assert.equal(describeAshenPractice(next).clock.minute,30);
+});
+test('practice rejects malformed journals and has a bounded local history',()=>{
+ assert.equal(replayAshenPractice(['report']).kind,'unavailable');
+ assert.equal(replayAshenPractice([{kind:'aid',targetId:'absent'}]).kind,'unavailable');
+ assert.equal(replayAshenPractice(Array(MAX_PRACTICE_TURNS+1).fill('wait')).kind,'unavailable');
+ const journal=Array(MAX_PRACTICE_TURNS).fill('aid');
+ const r=replayAshenPractice(journal);
+ assert.equal(r.kind,'practice');assert.equal(r.state.memories.length,128);
+ assert.equal(character(r,'guard').trust,100);assert.equal(character(r,'absent').witnessedEvents,0);
+ assert.equal(describeAshenPractice(r).remainingTurns,0);
+ assert.equal(playAshenPractice(journal,'wait').kind,'unavailable');
+ assert.deepEqual(replayAshenPractice(journal),r);
+});

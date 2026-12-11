@@ -38,3 +38,15 @@ test('the material redesign loads after every legacy stylesheet', () => {
   }
   assert.match(css, /@media\s*\(max-width:\s*680px\)/);
 });
+
+
+test('preview discovery uses the clean public route and accurate structured metadata', () => {
+  const page = read('product-previews.html');
+  const url = 'https://living-worlds-andrew-lam-singapore.vercel.app/product-previews';
+  assert.ok(page.includes('rel="canonical" href="'+url+'"'));
+  assert.ok(page.includes('property="og:url" content="'+url+'"'));
+  const schema = JSON.parse(page.match(/<script type="application\/ld\+json">(.*?)<\/script>/s)[1]);
+  assert.equal(schema.url, url);
+  assert.equal(schema['@type'], 'WebPage');
+  assert.ok(read('sitemap.xml').includes('<loc>'+url+'</loc>'));
+});

@@ -195,6 +195,51 @@ try {
       console.log('PASS Chinese local board '+width+'px: movement validation, reload, defeat, restart; no server actions');
     });
   }
+
+  for(const width of [320,390,1360]){
+    await withFixture({width,height:850},async ({page,fixture})=>{
+      const before=fixture.statistics().events;
+      const url=new URL('/_dev/ashen-practice',fixture.url).href;
+      await page.goto(url);
+      await page.getByRole('button',{name:'Help the guard'}).waitFor();
+      await page.locator('#status').filter({hasText:'Local journal ready. Turn 0.'}).waitFor();
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth<=2));
+      await page.getByRole('button',{name:'Help the guard'}).click();
+      await page.locator('#status').filter({hasText:'Saved locally. Turn 1.'}).waitFor();
+      const guard=page.locator('#characters article').filter({has:page.getByRole('heading',{name:'guard',exact:true})});
+      assert.match(await guard.innerText(),/Trust: 3.*Witnessed: 1/);
+      assert.match(await guard.innerText(),/Recommendation: assist/);
+      const absent=page.locator('#characters article').filter({has:page.getByRole('heading',{name:'absent',exact:true})});
+      assert.match(await absent.innerText(),/No acquired knowledge/);
+      await page.getByRole('button',{name:'Relay a report'}).click();
+      await page.locator('#status').filter({hasText:'Saved locally. Turn 2.'}).waitFor();
+      await page.reload();
+      await page.locator('#status').filter({hasText:'Local journal ready. Turn 2.'}).waitFor();
+      const merchant=page.locator('#characters article').filter({has:page.getByRole('heading',{name:'merchant',exact:true})});
+      assert.match(await merchant.innerText(),/reported_claim \/ visual/);
+      assert.match(await merchant.innerText(),/Recommendation: patrol/);
+      await page.getByRole('button',{name:'Relay a report'}).click();
+      await page.locator('#status').filter({hasText:'Rejected: no_new_report'}).waitFor();
+      assert.match(await page.locator('#clock').innerText(),/Turn 2/);
+      const key='living-worlds.ashen-intelligence.local.v1';
+      const saved=await page.evaluate(k=>JSON.parse(localStorage.getItem(k)),key);
+      assert.deepEqual(Object.keys(saved).sort(),['journal','revision']);
+      assert.deepEqual(saved.journal,['aid','report']);
+      await page.evaluate(k=>localStorage.setItem(k,'{"revision":"wrong","journal":["aid"]}'),key);
+      await page.reload();
+      await page.locator('#status').filter({hasText:'Existing data preserved'}).waitFor();
+      assert.equal(await page.getByRole('button',{name:'Help the guard'}).isDisabled(),true);
+      assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).revision,key),'wrong');
+      page.once('dialog',dialog=>dialog.accept());
+      await page.getByRole('button',{name:'Reset local practice'}).click();
+      await page.locator('#status').filter({hasText:'Local practice reset. Turn 0.'}).waitFor();
+      await page.getByRole('button',{name:'Harm the guard'}).click();
+      await page.locator('#status').filter({hasText:'Saved locally. Turn 1.'}).waitFor();
+      assert.match(await guard.innerText(),/Trust: -4/);
+      assert.equal(fixture.statistics().events,before);
+      console.log('PASS Ashen local browser '+width+'px: divergent choices, reports, reload, invalid-save preservation and reset; no server actions');
+    });
+  }
   await verifyPublicContentPolicy();
   console.log('PASS P4F all disposable Chromium tabletop browser checks');
 } catch (error) {

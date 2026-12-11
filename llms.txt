@@ -1,0 +1,12 @@
+# Living Worlds
+
+> Narrative and tabletop learning prototype; commercial adoption and independently verified outcomes are not established.
+
+## Public navigation
+- [Public introduction](https://living-worlds-andrew-lam-singapore.vercel.app/)
+- [Product previews](https://living-worlds-andrew-lam-singapore.vercel.app/product-previews)
+- [Device-local practice](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice)
+- [Owning source, tests and limitations](https://github.com/AndrewLamSingapore/living-worlds)
+- [Portfolio evidence and contact](https://authority-engine-app.vercel.app/)
+
+This optional navigation guide does not establish indexing, AI ingestion, current deployment acceptance or customer outcomes. Public source, CI and deployment are separate.

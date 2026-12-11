@@ -1,4 +1,5 @@
 {
+  "git": { "deploymentEnabled": false },
   "cleanUrls": true,
   "trailingSlash": false,
   "redirects": [

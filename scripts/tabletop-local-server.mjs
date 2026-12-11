@@ -18,6 +18,9 @@ const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; cha
   '.css': 'text/css; charset=utf-8', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
 
 function staticPath(pathname) {
+  if (pathname === '/_dev/ashen-practice') return 'scripts/fixtures/ashen-practice.html';
+  if (pathname === '/_dev/ashen-practice.js') return 'scripts/fixtures/ashen-practice.js';
+  if (['ashen-intelligence-practice','world-simulation','character-perception','character-knowledge','character-decisions','faction-evolution'].some(name=>pathname==='/src/'+name+'.js')) return pathname.slice(1);
   if (pathname === '/' || pathname === '/tabletop' || pathname === '/tabletop/' ||
       pathname === '/tabletop/practice' || pathname === '/tabletop/practice/') return 'tabletop/index.html';
   if (pathname === '/tabletop/practice-zh.html') return 'tabletop/practice-zh.html';

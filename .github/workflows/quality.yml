@@ -19,6 +19,8 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm test
+      - name: Verify offline counterfactual replay
+        run: python3 -m unittest discover -s scripts -p test_counterfactual_replay.py -v
   schema-recovery:
     runs-on: ubuntu-latest
     timeout-minutes: 15

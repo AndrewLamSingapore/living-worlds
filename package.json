@@ -37,6 +37,6 @@
   "devDependencies": {
     "@supabase/supabase-js": "2.95.0",
     "esbuild": "0.28.2",
-    "playwright": "1.65.1"
+    "playwright": "1.65.2"
   }
 }

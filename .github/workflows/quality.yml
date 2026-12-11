@@ -21,6 +21,8 @@ jobs:
       - run: npm test
       - name: Verify offline counterfactual replay
         run: python3 -m unittest discover -s scripts -p test_counterfactual_replay.py -v
+      - name: Verify Python-owned offline world CLI
+        run: python3 -m unittest discover -s scripts -p test_world_core_cli.py -v
   schema-recovery:
     runs-on: ubuntu-latest
     timeout-minutes: 15

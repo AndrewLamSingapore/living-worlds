@@ -2,6 +2,19 @@
 
 # Living Worlds
 
+> English: [README.md](README.md)
+
+## 初次访问
+
+Living Worlds 探索玩家选择能够影响游戏状态的互动叙事。从浏览器桌游练习开始，了解规则以及设备本地与托管游戏的区别。
+
+[打开 Living Worlds](https://living-worlds-andrew-lam-singapore.vercel.app/) · [桌游练习](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice) · [全新安装](docs/FRESH_INSTALL.md)
+
+**当前边界：** 这是原型；设备本地练习不同于服务器权威战役、商业采用或经验证的成果。
+
+[浏览完整作品集](https://github.com/AndrewLamSingapore/AndrewLamSingapore/blob/main/README.zh-CN.md#精选项目)。
+
+
 [**打开 Living Worlds ↗**](https://living-worlds-andrew-lam-singapore.vercel.app/) · [**讨论本项目**](https://authority-engine-app.vercel.app/contact?source=living-worlds) · [**认识 Andrew Lam**](https://authority-engine-app.vercel.app/about)
 
 一个 AI 辅助持久角色扮演平台的独立工作原型。不声称商业采用或成果。

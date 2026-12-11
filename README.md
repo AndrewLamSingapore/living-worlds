@@ -4,6 +4,17 @@
 
 > 简体中文：[README.zh-CN.md](README.zh-CN.md)
 
+## First-time visitor
+
+Living Worlds explores interactive storytelling in which a player's choices affect game state. Start with browser tabletop practice to understand the rules and the difference between device-local and hosted play.
+
+[Open Living Worlds](https://living-worlds-andrew-lam-singapore.vercel.app/) · [Try tabletop practice](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice) · [Fresh installation](docs/FRESH_INSTALL.md)
+
+**What is established:** This is a prototype; device-local practice is distinct from server-authoritative campaigns, commercial adoption and validated outcomes.
+
+[Browse the complete portfolio](https://github.com/AndrewLamSingapore#selected-projects).
+
+
 [**Open Living Worlds ↗**](https://living-worlds-andrew-lam-singapore.vercel.app/) · [**Discuss this project**](https://authority-engine-app.vercel.app/contact?source=living-worlds) · [**Meet Andrew Lam**](https://authority-engine-app.vercel.app/about)
 
 An independent working prototype of an AI-assisted persistent role-playing platform. Commercial adoption and outcomes are not asserted.

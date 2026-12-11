@@ -21,6 +21,14 @@ Living Worlds 探索玩家选择能够影响游戏状态的互动叙事。从浏
 
 本产品独立实现 Shared Design Language v1 的概念。它拥有自己的运行时、数据库、密钥与部署。可选的作品集事件交换与公开导航将其连接到更广泛的工作，而不转移游戏权限。
 
+## 持久世界智能——开发路线
+
+Living Worlds 正在开发独立自主的计算世界模拟器，以角色扮演与桌游为首批应用。已合并的合成模拟整合见证范围内的记忆、感知、来源可追溯的知识、受规则约束的角色决策与派系演化。配对历史在一次初始互动后通过了 10,000 个平静世界时步的测试。独立的 Ashen 智能练习支持 64 个主动回合、确定性日志回放及本地移动端和桌面端浏览器测试。私有数据库日志通过了一次性数据库的并发与恢复测试。
+
+**本地体验：** 运行 `npm run practice:ashen`，或运行 `npm run dev:tabletop` 后访问 `http://127.0.0.1:8766/_dev/ashen-practice`。这不是已托管的 Ashen Gate 叙事战役。NPC 建议不会自动执行，在线战役集成尚未验收。
+
+[验收登记与证据（英文）](docs/WORLD_INTELLIGENCE_COMMISSIONING.md) · [开放验收事项 #92](https://github.com/AndrewLamSingapore/living-worlds/issues/92)。下一步是认证浏览器至 Edge 至数据库的端到端验收、实际 NPC 行动执行、旗舰世界集成及经独立批准的受保护暂存环境。源码与线上部署保持分离。
+
 ## 独立设备本地桌游练习
 
 现有的无存档练习保持不变。一个显式的[设备本地练习模式](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice?save=local) 记录一份有界且经验证的操作日志，并使用所属确定性规则重建游戏状态。无需模型推理、账户、托管游戏 API 或数据库。这是一个仅限设备的教学冒险，而非服务器权威战役或竞技记录。请使用单个标签页；清除浏览器存储或显式清空日志会删除进度。日志最多允许 256 条操作，并拒绝格式错误或不兼容的数据，而不是静默恢复。运行 `npm run dev:tabletop` 并打开 `http://127.0.0.1:8766/tabletop/practice?save=local`；用 `node --test tests/tabletop-saved-practice.test.mjs` 验证。源码与部署验收仍是分开的。
@@ -119,7 +127,7 @@ ORQEVIA 的公开演示将本项目连接到 Andrew 更广泛的工作。公开�
 
 ## 可复现验证与剩余门槛
 
-角色智能的下一验收门槛见 [Issue #92](https://github.com/AndrewLamSingapore/living-worlds/issues/92)：配对见证历史评估、授权的已提交结果与隔离持久化验收。合成测试不代表托管 NPC 集成或自主执行已通过。参见[验收记录](docs/WORLD_INTELLIGENCE_QUALIFICATION_20261209.md)。
+角色智能的开放验收事项见 [Issue #92](https://github.com/AndrewLamSingapore/living-worlds/issues/92)。[验收登记](docs/WORLD_INTELLIGENCE_COMMISSIONING.md)记录已合并候选版本的证据与剩余端到端门槛；[原始验收记录](docs/WORLD_INTELLIGENCE_QUALIFICATION_20261209.md)保留带日期的审计基线。合成测试不代表托管 NPC 集成或自主执行已通过。
 
 `npm ci && npm test` 验证本地候选。`npm run test:schema-recovery` 在一次离线容器中验证真实 PostgreSQL/pgvector 回放、隔离与转储/恢复；固定镜像与历史迁移冲突见 [DATABASE_RECOVERY.md](docs/DATABASE_RECOVERY.md)。它不部署服务或修复生产迁移历史。
 

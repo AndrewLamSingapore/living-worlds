@@ -131,7 +131,7 @@ ORQEVIA 的公开演示将本项目连接到 Andrew 更广泛的工作。公开�
 
 仓库宣传创意，通过有界的 Higgsfield 活动生成（批次 2026-10-22，零重试，低于 US$0.03 上限）：
 
-![Living Worlds 宣传视觉](docs/ads/ad-1600x900.png)
+![Living Worlds 宣传视觉](https://github.com/AndrewLamSingapore/living-worlds/blob/06023b152a5ce30c4e0230c4baa4fc324296efe8/docs/ads/ad-1600x900.png?raw=true)
 
 ## 电影级体验标准
 

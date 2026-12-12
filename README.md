@@ -190,7 +190,7 @@ Independent empty database commissioning uses the deterministic staged CLI path 
 Repository advertising creative, generated through the bounded Higgsfield
 campaign (batch 2026-10-22, zero retries, under the US$0.03 cap):
 
-![Living Worlds campaign visual](docs/ads/ad-1600x900.png)
+![Living Worlds campaign visual](https://github.com/AndrewLamSingapore/living-worlds/blob/06023b152a5ce30c4e0230c4baa4fc324296efe8/docs/ads/ad-1600x900.png?raw=true)
 
 ## Cinematic experience standard
 

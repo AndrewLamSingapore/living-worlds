@@ -1,0 +1,56 @@
+{
+  "schema": "atomic-mesh-domain-candidate.v1",
+  "repository": "AndrewLamSingapore/living-worlds",
+  "qualification_status": "candidate_only",
+  "production_qualified": false,
+  "execution_authority": false,
+  "existing_peer": "research/neural_fabric_peer.py",
+  "atom": {
+    "id": "simulation_capacity",
+    "operation": "lte",
+    "purpose": "fictional simulation request fits capacity",
+    "boundary": "campaign isolation; no live mutation",
+    "implementation_status": "reference_fixture_only",
+    "selection": "deterministic_first",
+    "neural_candidate": null,
+    "unsupported_input": "abstain",
+    "fixtures": [
+      {
+        "inputs": [
+          8,
+          10
+        ],
+        "expected": true
+      },
+      {
+        "inputs": [
+          11,
+          10
+        ],
+        "expected": false
+      },
+      {
+        "inputs": [
+          null,
+          null
+        ],
+        "expected": null
+      }
+    ]
+  },
+  "promotion_gates": [
+    "domain-owned implementation and authorization",
+    "independent held-out and negative fixtures",
+    "strongest equivalent deterministic comparator",
+    "end-to-end quality, latency, peak RSS and resource measurements",
+    "source and artifact digests plus independently authenticated receipts",
+    "domain isolation, replay, rollback and runtime acceptance"
+  ],
+  "observability": {
+    "runtime_metrics": "not_measured",
+    "source_binding": "require pinned revision at qualification",
+    "private_data_transfer": false,
+    "automatic_execution": false,
+    "provider_activation": false
+  }
+}

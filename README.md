@@ -15,7 +15,7 @@ Living Worlds explores interactive storytelling in which a player's choices affe
 [Browse the complete portfolio](https://github.com/AndrewLamSingapore#selected-projects).
 
 
-[**Open Living Worlds ↗**](https://living-worlds-andrew-lam-singapore.vercel.app/) · [**Discuss this project**](https://authority-engine-app.vercel.app/contact?source=living-worlds) · [**Meet Andrew Lam**](https://authority-engine-app.vercel.app/about)
+[**Discuss this project**](https://authority-engine-app.vercel.app/contact?source=living-worlds) · [**Meet Andrew Lam**](https://authority-engine-app.vercel.app/about)
 
 An independent working prototype of an AI-assisted persistent role-playing platform. Commercial adoption and outcomes are not asserted.
 

@@ -31,9 +31,6 @@
     "redeploy_generation": 2,
     "trigger": "verified-pull-request-merge"
   },
-  "dependencies": {
-    "ai": "7.0.85"
-  },
   "devDependencies": {
     "@supabase/supabase-js": "2.95.0",
     "esbuild": "0.28.2",

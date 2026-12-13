@@ -1,3 +1,4 @@
+import {verifyAshenAuthenticatedService} from './ashen-authenticated-verification.mjs';
 /** P4E: self-contained local Supabase stack, no hosted project or credential target. */
 import { execFileSync, spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
@@ -85,6 +86,7 @@ try {
   const sql=statement=>execFileSync('psql',['-X','-qAt','-v','ON_ERROR_STOP=1',dbUrl],{input:statement,encoding:'utf8',env:pgEnv,timeout:15000,stdio:['pipe','pipe','pipe']}).trim();
   await verifyP4EAuthEdge({ url, publicKey, secretKey, sql });
   console.log('PASS P4E complete real local GoTrue/PostgREST/Edge integration');
+  await verifyAshenAuthenticatedService({url,publicKey,secretKey,sql});
   await verifyP4GBrowserAuthEdge({ url, publicKey, secretKey });
   console.log('PASS P4G complete joined Chromium/GoTrue/PostgREST/Edge/PostgreSQL gate');
 } catch (error) {

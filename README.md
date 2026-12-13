@@ -33,7 +33,7 @@ Narration now runs the existing deterministic rule-based narrator unconditionall
 
 [Portfolio public Trust Centre](https://authority-engine-app.vercel.app/about#trust) · [Dated public browser audit history](https://github.com/AndrewLamSingapore/authority-engine/actions/workflows/live-public-browser-evidence.yml) · [Ecosystem evidence profile](https://github.com/AndrewLamSingapore).
 
-Authority Engine's live browser evidence pipeline captures its public production surface using Chromium and WebKit. Its permanent navigation and recurring checks are tracked in [PR #181](https://github.com/AndrewLamSingapore/authority-engine/pull/181). These links are a shared discovery pathway, not a claim that this repository's latest deployed revision was tested by that pipeline. Inspect the owning project's source, current CI and deployment separately. No private data, runtime authority or product ownership is transferred.
+Authority Engine's [browser audit pipeline](https://github.com/AndrewLamSingapore/authority-engine/pull/181) checks its own public surface. This project's current deployment and CI require separate verification.
 
 ## How it works — public engine and evidence
 
@@ -198,15 +198,6 @@ campaign (batch 2026-10-22, zero retries, under the US$0.03 cap):
 
 The three illustrated opening worlds and cropped character portraits are reference implementations: [artwork](assets/worlds), [character identity mapping](experience.js), [cinematic sequence](cinematics.js), and [atmosphere styles](atmosphere.css). The [August 31 cast release](https://github.com/AndrewLamSingapore/living-worlds/pull/11) precedes the separate October 22 Higgsfield advertising artwork. The current browser-driven 7.6-second sequence uses prepared images and deterministic animation; provider-backed video generation is retired; historical metadata is separate from this sequence. Retain narrative and game-state authority independently of visual effects.
 
-<!-- portfolio-cinematic-alignment-20261202 -->
-## The wider journey — from experience to possibility
-
-Interactive narrative and browser-only tabletop practice, with saved tabletop release gates preserved. This is one chapter in Andrew Lam's wider work connecting operations experience, applied AI, scientific curiosity and ongoing cloud engineering learning.
-
-[Follow the cinematic journey](https://authority-engine-app.vercel.app/cinematic) · [Inspect operating evidence](https://authority-engine-app.vercel.app/evidence) · [Explore the complete GitHub portfolio](https://github.com/AndrewLamSingapore) · [Connect on LinkedIn](https://www.linkedin.com/in/lam-teck-sing-andrew-79886719/)
-
-Sky Tablet's Project Genesis and Authority Engine's updated cinematic journey have been merged in source; deployment and independent acceptance remain separate. Each product retains ownership of its source, data, runtime and release gates. No new private integration, commercial availability or verified outcome is implied by this narrative alignment.
-<!-- /portfolio-cinematic-alignment-20261202 -->
 
 ## 中文桌游练习 · Chinese practice adventure
 

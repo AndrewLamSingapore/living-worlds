@@ -12,7 +12,8 @@ const helperSource = readFileSync(new URL('../supabase/functions/_shared/turn-in
 const helperUrl = 'data:text/javascript,' + encodeURIComponent(helperSource);
 const helpers = await import(helperUrl);
 
-function edgeHarness(reservationError, priorResult = null) {
+const matchingEnvelope = {tenant_id:'campaign-1', actor_id:'fixture-user', action:'gm.turn', idempotency_key:'gm:request-1', parameters:{action:'Investigate'}};
+function edgeHarness(reservationError, priorResult = null, priorEnvelope = matchingEnvelope, replayError = null) {
   const calls = [];
   let handler;
   const chain = (terminal, label) => ({
@@ -45,7 +46,7 @@ function edgeHarness(reservationError, priorResult = null) {
         },
         select() {
           calls.push('audit.select');
-          return chain(Promise.resolve({ data: priorResult ? { decision_record: { result: priorResult } } : null }),
+          return chain(Promise.resolve({ data: priorResult ? { decision_record: { result: priorResult }, envelope: priorEnvelope } : null, error: replayError }),
                        'audit.replay');
         },
       };
@@ -118,4 +119,28 @@ test('real Edge handler reports an in-flight duplicate without mutation', async 
   assert.equal(response.status, 409);
   assert.equal((await response.json()).error, 'turn_in_flight');
   assert.ok(!calls.some((call) => call.startsWith('admin.rpc:')));
+});
+
+for (const [label,envelope] of [
+ ['foreign actor',{...matchingEnvelope,actor_id:'other-member'}],
+ ['different action',{...matchingEnvelope,parameters:{action:'Attack'}}],
+ ['foreign campaign',{...matchingEnvelope,tenant_id:'other-campaign'}],
+ ['different key',{...matchingEnvelope,idempotency_key:'gm:other'}],
+ ['wrong operation',{...matchingEnvelope,action:'game.action'}],
+ ['unbound legacy record',null]
+]) {
+ test('real Edge handler refuses mismatched replay: '+label,async()=>{
+  const {handler,calls}=edgeHarness({code:'23505'},{turn:3,gm:'Stored result'},envelope);
+  const response=await invoke(handler);
+  assert.equal(response.status,409);
+  assert.deepEqual(await response.json(),{error:'turn_replay_conflict'});
+  assert.ok(!calls.some(call=>call.startsWith('admin.rpc:')));
+ });
+}
+test('replay lookup errors fail closed without mutation',async()=>{
+ const {handler,calls}=edgeHarness({code:'23505'},null,matchingEnvelope,{code:'42501'});
+ const response=await invoke(handler);
+ assert.equal(response.status,503);
+ assert.deepEqual(await response.json(),{error:'turn_reservation_unavailable'});
+ assert.ok(!calls.some(call=>call.startsWith('admin.rpc:')));
 });

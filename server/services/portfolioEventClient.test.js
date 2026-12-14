@@ -13,7 +13,7 @@ assert.equal(missing.sent, false);
 
 const sent = await sendPortfolioEvent(event, {
   relayUrl: 'https://portal.example/api/portfolio-relay', relayToken: 'test',
-  fetchImpl: async (url, options) => { request = { url, options }; return { ok: true, json: async () => ({ queued: true }) }; },
+  fetchImpl: async (url, options) => { request = { url, options }; return { ok: true, json: async () => ({ ok: true, queued: true, event_id: event.event_id }) }; },
 });
 assert.equal(sent.sent, true);
 assert.equal(sent.relay, true);
@@ -44,10 +44,22 @@ const relayed = await enqueueViaRelay(event, {
   url: 'https://portal.example/api/portfolio-relay', token: 'relay-secret',
   fetchImpl: async (url, options) => {
     request = { url, options };
-    return { ok: true, json: async () => ({ queued: true }) };
+    return { ok: true, json: async () => ({ ok: true, queued: true, event_id: event.event_id }) };
   },
 });
 assert.equal(relayed.queued, true);
 assert.equal(request.options.headers.authorization, 'Bearer relay-secret');
 assert.equal(JSON.parse(request.options.body).action, 'publish');
 console.log('portfolio event client tests passed');
+
+for (const receipt of [{ queued: true }, { ok: true, queued: true, event_id: 'different-event' }, { ok: false, queued: true, event_id: event.event_id }]) {
+  const rejected = await enqueueViaRelay(event, {
+    url: 'https://portal.example/api/portfolio-relay', token: 'fixture-token',
+    fetchImpl: async (_url, options) => {
+      assert.equal(options.redirect, 'error');
+      return { ok: true, json: async () => receipt };
+    },
+  });
+  assert.equal(rejected.queued, false);
+}
+await assert.rejects(enqueueViaRelay(event, { url: 'http://portal.example/relay', token: 'fixture-token', fetchImpl: async () => assert.fail('Unsafe endpoint reached transport') }), /Invalid portfolio relay endpoint/);

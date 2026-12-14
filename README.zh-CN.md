@@ -2,6 +2,8 @@
 
 # Living Worlds
 
+**你的选择，塑造世界。**
+
 > English: [README.md](README.md)
 
 ## 初次访问

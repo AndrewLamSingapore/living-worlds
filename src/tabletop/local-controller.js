@@ -81,12 +81,18 @@ export function createLocalTabletopController({ transport, storage, idFactory, c
   async function resolvePending() {
     const body = pending();
     if (!body) fail('no_pending_request');
-    const result = accept(await request(body));
+    const reply = await request(body);
+    // A recovered idempotency receipt can precede an already loaded snapshot.
+    // Resolve the request without rolling the player back to older progress.
+    const result = snapshot && reply.revision < snapshot.revision
+      ? { session_id: sessionId, revision: snapshot.revision, state: snapshot }
+      : accept(reply);
     storage.removeItem(key('pending'));
     return result;
   }
 
   async function act(action) {
+    if (busy) fail('request_in_progress');
     if (!sessionId || !snapshot) fail('session_not_started');
     if (pending()) fail('pending_request_needs_resolution');
     if (!action || !['MOVE', 'PLAY_CARD', 'END_TURN', 'RESTART'].includes(action.type)) fail('invalid_action');

@@ -17,7 +17,7 @@ export async function startSavedPracticeAdventure(doc) {
   clear.addEventListener('click', () => {
     if (!window.confirm('Delete this device-local practice save?')) return;
     try { controller.clear(); window.location.reload(); }
-    catch { message.textContent = 'Device storage unavailable. Save was not cleared.'; }
+    catch (error) { message.textContent = error?.code === 'local_save_changed' ? 'Save changed in another tab. Reload before clearing.' : 'Device storage unavailable. Save was not cleared.'; }
   });
   doc.getElementById('stageTabs').append(clear);
   doc.querySelector('.release-note').append(message);

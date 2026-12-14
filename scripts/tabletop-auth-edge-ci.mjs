@@ -1,6 +1,8 @@
+import {verifyAshenAuthenticatedService} from './ashen-authenticated-verification.mjs';
 /** P4E: self-contained local Supabase stack, no hosted project or credential target. */
 import { execFileSync, spawn } from 'node:child_process';
 import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
 import { cpSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -43,7 +45,11 @@ try {
   const config = path.join(stage, 'supabase', 'config.toml');
   const initial = readFileSync(config, 'utf8');
   assert.ok(initial.includes('project_id = "game-independent-fresh"'));
-  writeFileSync(config, initial + '\n[auth]\nenable_anonymous_sign_ins = true\n'
+  // Anonymous authentication needs no SMTP service. Avoid the default mail port
+  // and give each invocation its own Docker project identity for scoped cleanup.
+  const isolated = initial.replace('project_id = "game-independent-fresh"',
+    `project_id = "game-auth-edge-${randomUUID().slice(0, 8)}"`);
+  writeFileSync(config, isolated + '\n[local_smtp]\nenabled = false\n\n[auth]\nenable_anonymous_sign_ins = true\n'
     + '\n[functions.tabletop-action]\nverify_jwt = true\n');
 
   // Pin CLI and inspect support before operating on a task-owned directory.
@@ -85,6 +91,7 @@ try {
   const sql=statement=>execFileSync('psql',['-X','-qAt','-v','ON_ERROR_STOP=1',dbUrl],{input:statement,encoding:'utf8',env:pgEnv,timeout:15000,stdio:['pipe','pipe','pipe']}).trim();
   await verifyP4EAuthEdge({ url, publicKey, secretKey, sql });
   console.log('PASS P4E complete real local GoTrue/PostgREST/Edge integration');
+  await verifyAshenAuthenticatedService({url,publicKey,secretKey,sql});
   await verifyP4GBrowserAuthEdge({ url, publicKey, secretKey });
   console.log('PASS P4G complete joined Chromium/GoTrue/PostgREST/Edge/PostgreSQL gate');
 } catch (error) {

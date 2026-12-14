@@ -29,15 +29,20 @@ export async function enqueueViaRelay(event, { url = configuration().relayUrl, t
   assertContract('portfolio-event-v1', event);
   if (!url) return { queued: false, reason: 'PORTFOLIO_RELAY_URL not configured', event_id: event.event_id };
   if (!token) return { queued: false, reason: 'PORTFOLIO_RELAY_TOKEN not configured', event_id: event.event_id };
+  const endpoint = new URL(url);
+  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+    throw new Error('Invalid portfolio relay endpoint');
+  }
   const response = await fetchImpl(url, {
     method: 'POST',
+    redirect: 'error',
     signal,
     headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
     body: JSON.stringify({ action: 'publish', event }),
   });
   if (!response.ok) throw new Error(`Portfolio relay request failed: ${response.status}`);
   const payload = await response.json();
-  const queued = payload?.queued === true;
+  const queued = payload?.ok === true && payload.queued === true && payload.event_id === event.event_id;
   return { queued, event_id: event.event_id, relay: true, ...(queued ? {} : { reason: 'relay_did_not_acknowledge_queue' }) };
 }
 

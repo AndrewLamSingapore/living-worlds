@@ -29,12 +29,6 @@ The existing no-save practice remains unchanged. An explicit [device-local pract
 
 Narration now runs the existing deterministic rule-based narrator unconditionally; ambient provider keys cannot activate an external model. The historical video API retires new generation and polling, preserving only authorized historical metadata. The existing browser-prepared cinematic experience (`cinematics.js`) supplies the active animation. Authentication, campaign membership, quota and database persistence remain required for hosted campaigns. Device-local tabletop remains database-free. This is not a claim of generative-model-equivalent narrative or video quality. Historical provider code remains in Git history. Source and deployed behavior must be qualified separately; see the dated production evidence below.
 
-## Public verification pathway
-
-[Portfolio public Trust Centre](https://authority-engine-app.vercel.app/about#trust) · [Dated public browser audit history](https://github.com/AndrewLamSingapore/authority-engine/actions/workflows/live-public-browser-evidence.yml) · [Ecosystem evidence profile](https://github.com/AndrewLamSingapore).
-
-Authority Engine's [browser audit pipeline](https://github.com/AndrewLamSingapore/authority-engine/pull/181) checks its own public surface. This project's current deployment and CI require separate verification.
-
 ## How it works — public engine and evidence
 
 **Narrative RPG and tabletop practice — campaign memory design, deterministic game rules and bounded creative assistance.**

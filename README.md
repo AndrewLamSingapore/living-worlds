@@ -2,6 +2,8 @@
 
 # Living Worlds
 
+**Your choices shape the world.**
+
 > 简体中文：[README.zh-CN.md](README.zh-CN.md)
 
 ## First-time visitor

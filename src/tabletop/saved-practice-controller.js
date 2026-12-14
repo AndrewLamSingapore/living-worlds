@@ -86,7 +86,8 @@ export function createSavedPracticeController(storage) {
       } catch (error) { return { allowed: false, code: error?.code || 'invalid_action' }; }
     },
     clear() {
-      // Explicit user action only. Never touch unrelated browser storage.
+      // Explicit user action only; a stale tab must not delete newer progress.
+      if (read() !== expected) throw fail('local_save_changed');
       try { storage.removeItem(SAVE_KEY); } catch { throw fail('local_save_unavailable'); }
       snapshot = null; actions = []; expected = null;
     },

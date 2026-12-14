@@ -87,3 +87,23 @@ test('Chinese practice terminology covers the canonical regions, cards, objectiv
  assert.match(errorZh('local_save_changed'),/重新读取/);
  assert.match(errorZh('nonadjacent_move'),/相邻/);
 });
+
+test('stale tab cannot clear a newer local journal', async () => {
+  const store = storage(), first = createSavedPracticeController(store), second = createSavedPracticeController(store);
+  await first.start(); await second.start();
+  await second.act({ type: 'END_TURN' });
+  const newer = store.getItem(SAVE_KEY);
+  assert.throws(() => first.clear(), /local_save_changed/);
+  assert.equal(store.getItem(SAVE_KEY), newer);
+  assert.equal(first.state.revision, 0);
+  await first.refresh(); first.clear();
+  assert.equal(store.getItem(SAVE_KEY), null);
+});
+
+test('explicit clear can recover a malformed journal after failed start', async () => {
+  const store = storage(), game = createSavedPracticeController(store);
+  store.setItem(SAVE_KEY, 'bad');
+  await assert.rejects(game.start(), /local_save_invalid/);
+  game.clear();
+  assert.equal(store.getItem(SAVE_KEY), null);
+});

@@ -96,7 +96,7 @@ test('the idempotency key is reserved before any authoritative mutation', () => 
   assert.ok(gmTurn.includes("error:'turn_in_flight'"), 'a concurrent duplicate is rejected as in-flight');
   assert.ok(gmTurn.includes('replayed:true'), 'a completed duplicate returns the stored result');
   const duplicateCheck = gmTurn.indexOf('reservationDisposition(reserveError)');
-  const replayLookup = gmTurn.indexOf("await admin.from('game_audit_log').select('decision_record')");
+  const replayLookup = gmTurn.indexOf("await admin.from('game_audit_log').select('decision_record,envelope')");
   assert.ok(duplicateCheck > -1, 'the reservation conflict is classified');
   assert.ok(replayLookup > duplicateCheck, 'the replay lookup only runs after reservation classification, never before mutation');
   const unavailableGuard = gmTurn.indexOf("if(reservationState==='UNAVAILABLE')return j({error:'turn_reservation_unavailable'},503);");

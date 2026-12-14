@@ -72,7 +72,7 @@ for (const queued of [false, 'true', undefined]) {
 test('an acknowledged relay is reported as queued, not delivered', async () => {
   await fixture(relay, async (_url, options) => {
     assert.ok(options.signal instanceof AbortSignal);
-    return Response.json({ queued: true });
+    return Response.json({ ok: true, queued: true, event_id: JSON.parse(options.body).event.event_id });
   }, async () => {
     const res = await request(); assertLocalSuccess(res);
     assert.equal(res.body.portfolio_fabric.queued.queued, true);

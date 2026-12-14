@@ -49,7 +49,10 @@ try {
   // and give each invocation its own Docker project identity for scoped cleanup.
   const isolated = initial.replace('project_id = "game-independent-fresh"',
     `project_id = "game-auth-edge-${randomUUID().slice(0, 8)}"`);
-  writeFileSync(config, isolated + '\n[local_smtp]\nenabled = false\n\n[auth]\nenable_anonymous_sign_ins = true\n'
+  // The pinned CLI supports automatic port allocation in stack mode. This
+  // temporary project declares no fixed ports and never links to a hosted app.
+  writeFileSync(config, isolated + '\n[experimental]\nstack = true\n'
+    + '\n[local_smtp]\nenabled = false\n\n[auth]\nenable_anonymous_sign_ins = true\n'
     + '\n[functions.tabletop-action]\nverify_jwt = true\n');
 
   // Pin CLI and inspect support before operating on a task-owned directory.

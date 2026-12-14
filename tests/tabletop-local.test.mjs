@@ -172,3 +172,47 @@ test('public preview remains read-only and development gameplay is gated to loop
   assert.match(server, /const HOST = '127\.0\.0\.1'/);
   assert.doesNotMatch(local, /SUPABASE_SERVICE_ROLE_KEY|supabase\.co|auth\.signInAnonymously/);
 });
+
+test('recovered older receipt never rolls back a newer confirmed snapshot', async () => {
+  const store = memoryStorage(), backend = createLocalTabletopRpc();
+  let loseReply = true;
+  const transport = async payload => {
+    const reply = await executeTabletopRequest(payload, LOCAL_ACTOR_ID, backend.rpc);
+    if (payload.operation === 'ACTION' && loseReply) {
+      loseReply = false;
+      throw Object.assign(new Error('network_uncertain'), { code:'network_uncertain' });
+    }
+    return reply;
+  };
+  const first = createLocalTabletopController({transport,storage:store,idFactory:randomUUID,campaignId:LOCAL_CAMPAIGN_ID});
+  const started = await first.start();
+  await assert.rejects(first.act({type:'MOVE',destination:'lantern-market'}), /network_uncertain/);
+  const newer = await transport(body(started.session_id,1,{type:'END_TURN'}));
+  assert.equal(newer.revision,2);
+  await first.refresh();
+  const recovered = await first.resolvePending();
+  assert.equal(recovered.revision,2);
+  assert.deepEqual(first.state,newer.state);
+  assert.deepEqual(recovered.state,newer.state);
+  assert.equal(first.pending(),null);
+  assert.equal(backend.statistics().events,3);
+});
+
+test('busy refresh cannot leave an unsent pending action', async () => {
+  const store = memoryStorage(), backend = createLocalTabletopRpc();
+  let release;
+  let delay = false;
+  const transport = async payload => {
+    if (delay && payload.operation==='SNAPSHOT') await new Promise(resolve => { release=resolve; });
+    return executeTabletopRequest(payload,LOCAL_ACTOR_ID,backend.rpc);
+  };
+  const game = createLocalTabletopController({transport,storage:store,idFactory:randomUUID,campaignId:LOCAL_CAMPAIGN_ID});
+  await game.start();
+  delay=true;
+  const refreshing=game.refresh();
+  try {
+    await assert.rejects(game.act({type:'END_TURN'}), /request_in_progress/);
+    assert.equal(game.pending(),null);
+  } finally { release(); await refreshing; }
+  assert.equal(game.state.revision,0);
+});

@@ -47,8 +47,12 @@ try {
   assert.ok(initial.includes('project_id = "game-independent-fresh"'));
   // Anonymous authentication needs no SMTP service. Avoid the default mail port
   // and give each invocation its own Docker project identity for scoped cleanup.
+  // A unique project name does not isolate host ports. Reserve a distinct
+  // database port for this disposable test stack; never stop another stack.
+  assert.ok(initial.includes('[db]\nmajor_version = 17'));
   const isolated = initial.replace('project_id = "game-independent-fresh"',
-    `project_id = "game-auth-edge-${randomUUID().slice(0, 8)}"`);
+    `project_id = "game-auth-edge-${randomUUID().slice(0, 8)}"`)
+    .replace('[db]\nmajor_version = 17', '[db]\nport = 55432\nmajor_version = 17');
   writeFileSync(config, isolated + '\n[local_smtp]\nenabled = false\n\n[auth]\nenable_anonymous_sign_ins = true\n'
     + '\n[functions.tabletop-action]\nverify_jwt = true\n');
 

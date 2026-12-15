@@ -67,7 +67,7 @@ try {
 
   // Edge imports are the repository's genuine Deno entrypoint and shared rules.
   // No deploy, linked project, management API, or production key is involved.
-  const mainTurnEnv=path.join(scratch,'main-turn.env');writeFileSync(mainTurnEnv,'MAIN_TURN_ATOMIC=true\n',{mode:0o600});
+  const mainTurnEnv=path.join(scratch,'main-turn.env');writeFileSync(mainTurnEnv,'MAIN_TURN_ATOMIC=false\n',{mode:0o600});
   functionRunner = spawn(cli, ['functions', 'serve', '--workdir', stage,'--env-file',mainTurnEnv], {
     env: cleanEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: false,
   });

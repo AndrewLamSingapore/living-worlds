@@ -1,4 +1,4 @@
-/** Living Worlds — isolated, not-yet-deployed P3 tabletop Edge endpoint. */
+/** Saved tabletop actions authenticated through Supabase Auth. */
 import 'jsr:@supabase/functions-js/edge-runtime.d.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2.95.0';
 import { resolveCorsOrigin } from '../_shared/turn-integrity.js';

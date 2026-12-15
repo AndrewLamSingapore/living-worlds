@@ -1,3 +1,10 @@
-# Phase III reference-only character projection service candidate
+# Character-memory integration
 
-The Phase II disposable receipt ledger is preserved. The candidate accepts a campaign UUID, committed outcome reference, request UUID and expected revision only. A trusted authentication adapter resolves the actor and a server loader supplies active OWNER/GM authorization, historical witness roster, outcome and relationship snapshot. No browser-supplied witness, relationship, outcome or actor may be used. The service computes the existing deterministic projection, asks for an atomic commit and returns an exact actor/campaign/outcome/request-bound replay or a sanitized denial. Adapter obligations include authorization on replay, atomic recheck of membership and source revision, and replay binding. Unit tests use fictional dependencies; real Supabase Auth, committed-turn linkage, historical witness derivation and persistent transactional adapter remain unimplemented. No Edge route, live SQL migration, existing trigger replacement, production data or model call. Next: isolated Auth/SQL integration, source-owned event identity, authoritative witness reconstruction, revocation/concurrency tests and historical trigger reconciliation before separately approved staging.
+The current private narrative implementation and remaining acceptance are in
+[NARRATIVE_MEMORY_AUDIT_20261215.md](NARRATIVE_MEMORY_AUDIT_20261215.md).
+
+The older `server/services/characterMemoryService.js` remains a synthetic,
+reference-only fixture adapter used by regression tests. It is not the deployed
+narrative endpoint. The deployed path is `narrative-action`, its shared versioned
+rules and the `committed_narrative_memory` migrations. Existing unregistered
+campaigns retain their legacy behavior; independent player acceptance remains open.

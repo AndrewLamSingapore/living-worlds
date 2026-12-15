@@ -54,7 +54,7 @@ try {
     `project_id = "game-auth-edge-${randomUUID().slice(0, 8)}"`)
     .replace('[db]\nmajor_version = 17', '[db]\nport = 55432\nmajor_version = 17');
   writeFileSync(config, isolated + '\n[local_smtp]\nenabled = false\n\n[auth]\nenable_anonymous_sign_ins = true\n'
-    + '\n[functions.tabletop-action]\nverify_jwt = true\n');
+    + '\n[functions.tabletop-action]\nverify_jwt = true\n[functions.narrative-action]\nverify_jwt = true\n');
 
   // Pin CLI and inspect support before operating on a task-owned directory.
   assert.match(run(['--version']), /^2\.121\.0/m);
@@ -67,7 +67,7 @@ try {
 
   // Edge imports are the repository's genuine Deno entrypoint and shared rules.
   // No deploy, linked project, management API, or production key is involved.
-  functionRunner = spawn(cli, ['functions', 'serve', 'tabletop-action', '--workdir', stage], {
+  functionRunner = spawn(cli, ['functions', 'serve', '--workdir', stage], {
     env: cleanEnv, stdio: ['ignore', 'pipe', 'pipe'], detached: false,
   });
   for (const stream of [functionRunner.stdout, functionRunner.stderr]) {

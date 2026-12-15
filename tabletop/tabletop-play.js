@@ -63,6 +63,12 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
   doc.title = practice ? 'The Broken Seal — Free Practice Adventure | Living Worlds' : `Living Worlds — ${staging ? 'Staging' : 'Local'} Tabletop Playtest`;
   el(doc, 'page-title').textContent = practice ? 'The Broken Seal' : `The Broken Seal · ${staging ? 'Staging' : 'Local'} Playtest`;
   doc.querySelector('.preview-indicator').textContent = practice ? (saveOnDevice ? 'DEVICE-LOCAL PRACTICE · SAVE ON' : 'FREE PRACTICE · NO SAVE') : staging ? 'PRIVATE STAGING · NOT PUBLIC' : 'LOCAL PLAYTEST · NOT PRODUCTION';
+  if (staging) {
+    const narrativeLink = doc.createElement('a');
+    narrativeLink.href = '/narrative?play=staging';
+    narrativeLink.textContent = 'Play the narrative memory adventure';
+    doc.querySelector('.tabletop-footer').append(narrativeLink);
+  }
   const practiceLink = doc.querySelector('.practice-link');
   if (practiceLink) practiceLink.hidden = true;
   doc.querySelector('.release-note p').textContent = practice

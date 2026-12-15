@@ -175,6 +175,8 @@ export async function verifyP4GBrowserAuthEdge({ url, publicKey, secretKey }) {
         console.log(`PASS P4G ${width}px: real Chrome Auth JWT → Edge → saved SQL → reload`);
       } finally { await context.close(); }
     }
+    const {verifyNarrativeBrowser}=await import('./narrative-browser-verification.mjs');
+    await verifyNarrativeBrowser({browser,url,publicKey,admin});
     assert.equal(accountIds.size, 3);
     console.log('PASS P4G three independent real-browser anonymous accounts and private storage');
   } finally {

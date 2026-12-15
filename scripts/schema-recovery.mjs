@@ -1,3 +1,4 @@
+import {verifyMainTurnPostgres,verifyMainTurnRestore} from './main-turn-postgres-verification.mjs';
 import {verifyNarrativePostgres,verifyNarrativeRestore} from './narrative-postgres-verification.mjs';
 import {verifyAshenJournal,verifyAshenJournalRestore} from './ashen-journal-postgres.mjs';
 /** Disposable PostgreSQL/pgvector replay. Never accepts a database URL or credentials. */
@@ -463,6 +464,7 @@ try {
   pass('ambiguous legacy/canonical schema fails atomically without guessing');
 
   const narrativeFixture = await verifyNarrativePostgres({sql,parallelSql,rejects,owner,outsider,pass});
+  const mainTurnFixture = await verifyMainTurnPostgres({sql,parallelSql,rejects,owner,outsider,pass});
   const saved = fingerprint('candidate');
   const fullSaved = commissioning ? fullFingerprint('candidate') : null;
   const dump = execFileSync('docker', ['exec', container, 'pg_dump', '-U', 'postgres', '-d', 'candidate', '-Fc'], { encoding: 'buffer', maxBuffer: 32 * 1024 * 1024, timeout: 45000, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -478,6 +480,7 @@ try {
   pass('retired cinematic client permissions and untouched historical record survive restore');
   verifyTabletopPostgresRestore({ sql, database: 'recovered', fixture: tabletopFixture });
   verifyNarrativeRestore({sql,fixture:narrativeFixture});
+  verifyMainTurnRestore({sql,fixture:mainTurnFixture});
   pass('committed narrative source, transcript, memories, promises and replay survive independent restore');
   verifyCharacterMemoryRestore({ sql, database: 'recovered', fixture: characterFixture });
   assert.deepEqual(JSON.parse(sql('recovered',canonicalSnapshotQuery)),canonicalAfter);

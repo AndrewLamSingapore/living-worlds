@@ -1,3 +1,4 @@
+import {createTurnJournal,turnChoiceMarkup} from '../src/turn-journal.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ function loadCampaignForm(insertResult, openCampaign = async () => {}) {
     from() { return { insert() { return this; }, select() { return this; }, single: insertResult }; },
   };
   const context = vm.createContext({
-    createGuestRecovery: () => ({ start() {}, finish() {} }), createClient: () => db,
+    createTurnJournal,turnChoiceMarkup,createGuestRecovery: () => ({ start() {}, finish() {} }), createClient: () => db,
     window: {}, document: { querySelector: element, querySelectorAll: selector => selector === '.starter' ? starters : [], createElement: element },
     setTimeout, crypto: { randomUUID: () => 'id' }, openCampaignForTest: openCampaign,
   });

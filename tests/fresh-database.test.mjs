@@ -44,6 +44,11 @@ test('future timestamped migration retains its identity; backdated and duplicate
     '20261215105219_narrative_start_receipts.sql',
     '20261215105635_narrative_transition_integrity.sql',
     '20261215110817_narrative_write_isolation.sql',
+    '20261215112547_main_narrator_transactions.sql',
+    '20261215113440_main_turn_write_isolation.sql',
+    '20261215113725_main_turn_catalog_scene.sql',
+    '20261215113804_main_turn_member_view.sql',
+    '20261215121247_main_turn_typed_healing.sql',
     '20990101000000_future.sql',
   ]);
   assert.ok(existsSync(path.join(output, 'supabase', 'migrations', '20261129111053_tabletop_sessions_v1.sql')));

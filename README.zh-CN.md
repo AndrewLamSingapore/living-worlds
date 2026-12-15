@@ -8,7 +8,7 @@
 
 ## 初次访问
 
-Living Worlds 是互动角色扮演游戏原型。在浏览器桌游练习中选择行动，查看规则如何更新游戏状态；尝试其他选择以探索不同结果。练习可在设备本地运行，无需账户或模型调用。
+选择一个世界，作出行动，看看接下来会发生什么。Living Worlds 是互动角色扮演游戏原型：可先体验《破碎封印》桌面冒险，找回守护钥匙，在第三次夜幕降临前恢复城门封印。浏览器练习无需账号或模型调用，托管战役另行提供。
 
 [**立即体验桌游练习**](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice) · [打开 Living Worlds](https://living-worlds-andrew-lam-singapore.vercel.app/) · [全新安装](docs/FRESH_INSTALL.md)
 

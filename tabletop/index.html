@@ -22,22 +22,21 @@
 
   <main class="tabletop-shell">
     <section class="intro" aria-labelledby="page-title">
-      <div class="intro-copy"><p class="eyebrow">AN ORIGINAL LIVING WORLDS ADVENTURE <span class="divider-star" aria-hidden="true">✧</span> THE ASHEN GATE</p><h1 id="page-title">The Broken <em>Seal</em></h1><p class="intro-lead">Six regions. Three nights. One promise to keep.</p></div>
+      <div class="intro-copy"><p class="eyebrow">ASHEN GATE · SOLO ADVENTURE</p><h1 id="page-title">The Broken <em>Seal</em></h1><p class="intro-lead">Find the Watchtower clue, recover the ward key and restore the Gatehouse seal before the third nightfall.</p></div>
       <div class="intro-sigil" aria-hidden="true"><span>III</span><span>✦</span></div>
     </section>
 
-    <aside class="release-note" aria-label="Prototype limitation"><span class="release-note-icon" aria-hidden="true">ⓘ</span><p><strong>Explore the interface.</strong> These are fixed, rule-verified sample moments—not a live game. Choosing locations and cards shows information only. No actions are submitted, no progress is saved, and the existing story game is unchanged. <a class="practice-link" href="/tabletop/practice">Try the separate browser-only practice adventure</a> · <a href="/tabletop/practice-zh.html" lang="zh-CN" hreflang="zh-CN">简体中文练习</a>.</p></aside>
+    <aside class="release-note" aria-label="Prototype limitation"><span class="release-note-icon" aria-hidden="true">ⓘ</span><p><strong>Explore the interface.</strong> Select a location or card to inspect it. No actions are submitted, no progress is saved. For movement, cards and a complete adventure, open practice below. <a class="practice-link" href="/tabletop/practice">Play The Broken Seal</a> · <a href="/tabletop/practice-zh.html" lang="zh-CN" hreflang="zh-CN">简体中文练习</a>.</p></aside>
 
     <nav class="chapter-nav" aria-label="Sample moment selection"><div class="chapter-nav-title"><span class="eyebrow">CHAPTER PREVIEWS</span><small>Choose a moment to see how the interface changes.</small></div><div id="stageTabs" class="chapter-tabs"></div></nav>
 
     <section class="game-grid" aria-label="Tabletop board preview">
       <aside class="panel campaign-panel" aria-label="Sample character and objectives">
-        <div class="panel-heading"><span class="eyebrow">THE WANDERER</span><span class="panel-number">01 / DOSSIER</span></div>
+        <div class="panel-heading"><span class="eyebrow">THE WANDERER</span></div>
         <div class="character-art" aria-hidden="true"><div class="character-sun"></div><div class="character-silhouette"><span class="head"></span><span class="cloak"></span></div><span class="character-art-label">THE WARD'S LAST KEEPER</span></div>
         <div class="character-name"><h2>Wanderer</h2><span class="character-role">Keeper of the Ward</span></div>
         <div class="character-stats"><div><span class="stat-label">VITALITY</span><strong id="healthValue">4 / 5</strong><div id="healthPips" class="pips" aria-hidden="true"></div></div><div><span class="stat-label">ACTION POINTS</span><strong id="apValue">3 / 3</strong><div id="apPips" class="pips" aria-hidden="true"></div></div></div>
-        <div class="equipment"><span class="eyebrow">EQUIPMENT</span><p><span class="equipment-icon" aria-hidden="true">◇</span> Empty slot <small>— equipment arrives later</small></p></div>
-        <div class="objectives"><div class="section-title"><h3>Three oaths</h3><span class="mini-filigree" aria-hidden="true">✢</span></div><ol id="objectivesList" class="objectives-list"></ol></div>
+        <div class="objectives"><div class="section-title"><h3>Your objectives</h3><span class="mini-filigree" aria-hidden="true">✢</span></div><ol id="objectivesList" class="objectives-list"></ol></div>
       </aside>
 
       <section id="tabletop-map" class="panel board-panel" aria-labelledby="board-title" tabindex="-1">
@@ -77,12 +76,12 @@
         <div class="region-index"><div class="region-index-heading"><span class="eyebrow">EXPLORE THE REGIONS</span><small>Buttons also work with keyboard</small></div><div id="regionList" class="region-list"></div></div>
       </section>
 
-      <aside class="panel notes-panel" aria-label="Region and story details"><div class="panel-heading"><span class="eyebrow">FIELD NOTES</span><span class="panel-number">02 / THE JOURNAL</span></div><div class="note-art" aria-hidden="true"><div class="note-orbit"><span>✦</span></div></div><p id="detailKicker" class="eyebrow detail-kicker">ANCIENT REFUGE</p><h2 id="detailHeading">Gatehouse</h2><p id="detailText" class="detail-copy">An old arch keeps watch over the broken ward.</p><div class="note-rule"></div><p id="detailFoot" class="detail-foot">You are here.</p><div class="journey-status"><span class="eyebrow">CURRENT MOMENT</span><h3 id="momentHeading">At the threshold</h3><p id="momentStory">The ward is failing.</p><div id="statusBadge" class="status-badge">The quest is underway</div></div><div class="preview-actions"><button id="previousStage" type="button" class="outline-button">← Previous</button><button id="nextStage" type="button" class="gold-button">Next moment →</button></div></aside>
+      <aside class="panel notes-panel" aria-label="Region and story details"><div class="panel-heading"><span class="eyebrow">FIELD NOTES</span></div><div class="note-art" aria-hidden="true"><div class="note-orbit"><span>✦</span></div></div><p id="detailKicker" class="eyebrow detail-kicker">ANCIENT REFUGE</p><h2 id="detailHeading">Gatehouse</h2><p id="detailText" class="detail-copy">An old arch keeps watch over the broken ward.</p><div class="note-rule"></div><p id="detailFoot" class="detail-foot">You are here.</p><div class="journey-status"><span class="eyebrow">CURRENT MOMENT</span><h3 id="momentHeading">At the threshold</h3><p id="momentStory">The ward is failing.</p><div id="statusBadge" class="status-badge">The quest is underway</div></div><div class="preview-actions"><button id="previousStage" type="button" class="outline-button">← Previous</button><button id="nextStage" type="button" class="gold-button">Next moment →</button></div></aside>
     </section>
 
-    <section class="hand-panel panel" aria-labelledby="hand-title"><div class="hand-top"><div><p class="eyebrow">THE HAND YOU WERE DEALT</p><h2 id="hand-title">Wanderer's cards <span id="handCount" class="hand-count">03</span></h2></div><p class="hand-notice">Select a card to read its rule. Card play is disabled in this interface preview.</p></div><div id="cardList" class="card-list" role="group" aria-labelledby="hand-title"></div></section>
+    <section class="hand-panel panel" aria-labelledby="hand-title"><div class="hand-top"><div><p class="eyebrow">SKILL CARDS</p><h2 id="hand-title">Wanderer's cards <span id="handCount" class="hand-count">03</span></h2></div><p class="hand-notice">Select a card to read its rule. Card play is disabled in this interface preview.</p></div><div id="cardList" class="card-list" role="group" aria-labelledby="hand-title"></div></section>
 
-    <footer class="tabletop-footer"><p>Living Worlds · The Ashen Gate · Original tabletop concept</p><p>Preview only — no account, no saved state, no live actions. <a href="/">Return to Living Worlds</a></p></footer>
+    <footer class="tabletop-footer"><p>Living Worlds · The Ashen Gate · The Broken Seal</p><p>Preview only — no account, no saved state, no live actions. <a href="/">Return to Living Worlds</a></p></footer>
   </main>
   <div id="announcement" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
   <noscript><p class="no-script">JavaScript is required to explore the sample moments. The existing Living Worlds narrative mode remains available from the home page.</p></noscript>

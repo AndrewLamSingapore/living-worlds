@@ -1,5 +1,5 @@
 /** Shared tabletop gameplay UI: local fixture or isolated staging authority. */
-import { DEMO_STAGES, REGIONS, cardType, regionDistance } from '../src/tabletop/demo-data.js';
+import { CARDS, DEMO_STAGES, OBJECTIVES, REGIONS, cardType, regionDistance } from '../src/tabletop/demo-data.js';
 import { announce, buildPreviewControls, renderSelection, renderStage } from '../src/tabletop/render.js';
 
 const el = (doc, id) => doc.getElementById(id);
@@ -32,25 +32,60 @@ const labelError = error => ({
   tabletop_schema_unavailable: 'The staging database has not been commissioned; never use production as a substitute.',
 })[error?.code] || `Action not committed: ${error?.code || 'service unavailable'}.`;
 
+export function practiceNextStep(current) {
+  if (!current) return 'Choose Start practice. Your first destination is Lantern Market, on the way to the Watchtower.';
+  if (current.status === 'won') return 'The seal is restored. Choose Restart after ending to play again.';
+  if (current.status === 'lost') return 'The third night has fallen. Choose Restart after ending to try a different route.';
+  if (current.actionPoints === 0) return current.day === 3
+    ? 'No action points remain. End turn to finish this attempt, then restart.'
+    : 'No action points remain. End turn to begin the next day with three action points and a new hand.';
+  if (current.events.guardPending) return 'The sentinel blocks passage. Inspect Iron Resolve or Keeper’s Promise to resolve the encounter.';
+  if (current.moves === 0) return 'Find the Watchtower clue. Select Lantern Market on the map, then choose Move to selected region. This costs one action point.';
+  if (!current.objectives.watchtower) return 'Reach the Watchtower to find the clue. Select a connected region, then choose Move to selected region.';
+  if (!current.objectives.wardKey) return 'Recover the ward key at the Old Archive using Quiet Geometry. Select a connected region or inspect a card.';
+  return 'Return to the Gatehouse and use Sealweaver Thread to restore the seal. Select a connected region or inspect a card.';
+}
+
+export function practiceResult(current) {
+  if (current.status === 'won') return 'You restored the Gatehouse seal before the third nightfall.';
+  if (current.status === 'lost') return 'The third night fell before you restored the seal.';
+  const last = current.history.at(-1);
+  if (last?.type === 'MOVE') return `You moved to ${REGIONS[current.location].name}. ${current.actionPoints} action points remain.`;
+  if (last?.type === 'PLAY_CARD') return `You played ${CARDS[last.detail]?.name || 'a card'}. ${current.actionPoints} action points remain.`;
+  if (last?.type === 'END_TURN') return `Day ${current.day} begins with three action points and a new hand.`;
+  return 'You begin at the Gatehouse with three action points. Each move and card costs one point.';
+}
+
 export async function startTabletopPlay(doc, controller, { mode = 'local', saveOnDevice = false } = {}) {
   if (!['local', 'staging', 'practice'].includes(mode) || !controller) throw new TypeError('Playable controller required');
   const staging = mode === 'staging';
   const practice = mode === 'practice';
   doc.title = practice ? 'The Broken Seal — Free Practice Adventure | Living Worlds' : `Living Worlds — ${staging ? 'Staging' : 'Local'} Tabletop Playtest`;
-  el(doc, 'page-title').textContent = practice ? 'The Broken Seal · Practice Adventure' : `The Broken Seal · ${staging ? 'Staging' : 'Local'} Playtest`;
+  el(doc, 'page-title').textContent = practice ? 'The Broken Seal' : `The Broken Seal · ${staging ? 'Staging' : 'Local'} Playtest`;
   doc.querySelector('.preview-indicator').textContent = practice ? (saveOnDevice ? 'DEVICE-LOCAL PRACTICE · SAVE ON' : 'FREE PRACTICE · NO SAVE') : staging ? 'PRIVATE STAGING · NOT PUBLIC' : 'LOCAL PLAYTEST · NOT PRODUCTION';
   const practiceLink = doc.querySelector('.practice-link');
   if (practiceLink) practiceLink.hidden = true;
   doc.querySelector('.release-note p').textContent = practice
-    ? saveOnDevice ? 'Play the complete original adventure with a device-local action journal. Start or resume after reload. Use one tab only; no account, cloud save or hosted campaign. Clearing browser data removes progress. The journal is limited to 256 actions.' : 'Play the complete original six-region adventure in this browser. Every move and card follows the deterministic Ashen Gate rules, but this is an isolated practice table: no sign-in, network game actions, cloud storage or saved campaign. Refreshing the page resets progress.'
+    ? saveOnDevice ? 'Progress saves in this browser. Use one tab. Clearing browser data removes your save. The journal holds up to 256 actions.' : 'Free browser practice. No sign-in needed. Reloading resets this adventure.'
     : staging
     ? 'This unreleased mode uses real guest authentication and staging-only saved games. It must run against a separate commissioned Supabase project. No production data or accounts are involved.'
     : 'This is a localhost-only development game. Actions run through the original server-side rules and are stored in the local server process. No real account, Supabase project, production session or cloud database is involved. Restarting the server resets progress.';
-  doc.querySelector('.chapter-nav-title .eyebrow').textContent = 'ADVENTURE COMMANDS';
-  doc.querySelector('.chapter-nav-title small').textContent = practice ? (saveOnDevice ? 'Make moves and play cards; only this device stores your practice actions.' : 'Make moves and play cards; nothing is sent or saved.') : 'Every action waits for a committed server response.';
-  doc.querySelector('.hand-notice').textContent = practice ? 'Select a card, then choose Play selected card. Practice rules check costs and quest requirements.' : 'Select a card, then choose Play selected card. The rules server validates the request.';
+  doc.querySelector('.chapter-nav-title .eyebrow').textContent = practice ? 'YOUR NEXT STEP' : 'ADVENTURE COMMANDS';
+  doc.querySelector('.chapter-nav-title small').textContent = practice ? practiceNextStep(controller.state) : 'Every action waits for a committed server response.';
+  if (practice) {
+    const saveLink = doc.createElement('a');
+    saveLink.href = saveOnDevice ? '/tabletop/practice' : '/tabletop/practice?save=local';
+    saveLink.textContent = saveOnDevice ? 'Open a separate unsaved adventure' : 'Start or resume device-saved practice';
+    doc.querySelector('.release-note p').append(' ', saveLink);
+  }
+  doc.querySelector('.hand-notice').textContent = practice ? 'Select a card to see its effect and cost, then choose Play selected card.' : 'Select a card, then choose Play selected card. The rules server validates the request.';
+  if (practice) {
+    // Keep the result and move control beside the board on narrow screens.
+    doc.querySelector('.map-frame').before(doc.querySelector('.journey-status'));
+    doc.querySelector('.region-index').after(doc.querySelector('.preview-actions'));
+  }
   doc.querySelector('.tabletop-footer p:last-child').textContent = practice
-    ? saveOnDevice ? 'Device-local practice only. No cloud sync, trusted competitive record or connection to saved campaigns.' : 'Self-contained practice only. Reloading clears this adventure; it cannot access or change saved Living Worlds campaigns.'
+    ? 'The Broken Seal · Browser practice. Saved story campaigns are separate.'
     : staging
     ? 'Staging only. Progress is saved remotely after the server commits it. Not a public release.'
     : 'Local-only gameplay fixture. Not a public release. Browser reload retains the session while this server process runs.';
@@ -81,16 +116,34 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
   let selectedCard = null;
   let pendingUI = false;
   const state = () => controller?.state;
-  const currentStage = () => state() ? {
-    sample: state(), title: `Attempt ${state().attempt} · Revision ${state().revision}`,
-    story: `${practice ? 'Latest practice action' : 'Last committed action'}: ${state().history.at(-1)?.type || 'START'} · ${state().history.at(-1)?.detail || 'The Ashen Gate'}.`,
-  } : DEMO_STAGES[0];
+  const currentStage = () => {
+    const current = state();
+    if (!current) return DEMO_STAGES[0];
+    return {
+      sample: current,
+      title: practice ? `At ${REGIONS[current.location].name}` : `Attempt ${current.attempt} · Revision ${current.revision}`,
+      story: practice ? practiceResult(current) : `Last committed action: ${current.history.at(-1)?.type || 'START'} · ${current.history.at(-1)?.detail || 'The Ashen Gate'}.`,
+    };
+  };
 
   function render() {
     const current = state();
+    if (practice) {
+      doc.querySelector('.chapter-nav-title small').textContent = current ? practiceNextStep(current)
+        : saveOnDevice ? 'Choose Start / resume locally to open your adventure on this device.' : practiceNextStep(null);
+      startButton.hidden = !!current;
+      endButton.hidden = !current || current.status !== 'active';
+      restartButton.hidden = !current || current.status === 'active';
+    }
     if (current) {
       renderStage(doc, currentStage(), 0, selectCard);
       renderSelection(doc, currentStage(), selectedRegion, selectedCard, { live: true, practice });
+    } else if (practice) {
+      renderStage(doc, DEMO_STAGES[0], 0, selectCard);
+      renderSelection(doc, DEMO_STAGES[0], selectedRegion, selectedCard, { practice: true });
+      el(doc, 'momentHeading').textContent = 'Start at the Gatehouse';
+      el(doc, 'momentStory').textContent = 'Choose Start practice to begin your adventure.';
+      el(doc, 'statusBadge').textContent = 'Ready to start';
     }
     const actionable = !!current && current.status === 'active' && !pendingUI && !controller.pending();
     startButton.disabled = !!current || pendingUI;
@@ -108,7 +161,7 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
       const chosen = selectedCard || (current && selectedRegion !== current.location);
       if (!current) practiceHint.textContent = 'Start practice to inspect available moves and cards.';
       else if (current.status !== 'active') practiceHint.textContent = 'This attempt has ended. Restart to try again.';
-      else if (!chosen) practiceHint.textContent = 'Select a neighboring region or a card to check the rules before committing.';
+      else if (!chosen) practiceHint.textContent = 'Select a neighboring region or a card to preview its effect.';
       else {
         const result = controller.inspect(action);
         practiceHint.textContent = result.allowed ? `Action available · ${result.actionPointsAfter} action points remaining after this move or card.` : labelError(result);
@@ -116,9 +169,9 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
           const effect = result.consequence;
           const details = [];
           if (effect.healthDelta) details.push('Health change: ' + (effect.healthDelta > 0 ? '+' : '') + effect.healthDelta);
-          if (effect.newlyAchievedObjectives.length) details.push('New objectives: ' + effect.newlyAchievedObjectives.join(', '));
+          if (effect.newlyAchievedObjectives.length) details.push('Completes: ' + effect.newlyAchievedObjectives.map(id => OBJECTIVES.find(objective => objective.id === id)?.name || id).join(', '));
           if (effect.guardPending) details.push('Sentinel encounter remains unresolved');
-          if (effect.statusAfter !== 'active') details.push('Attempt would end: ' + effect.statusAfter);
+          if (effect.statusAfter !== 'active') details.push(effect.statusAfter === 'won' ? 'Restores the seal and wins the adventure' : 'Ends this attempt');
           if (details.length) practiceHint.textContent += ' · ' + details.join(' · ') + '. Preview only.';
         }
         if (!result.allowed) { if (selectedCard) playButton.disabled = true; else moveButton.disabled = true; }

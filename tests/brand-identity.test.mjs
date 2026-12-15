@@ -16,7 +16,7 @@ test('Living Worlds is the only customer-facing product name', () => {
 
 test('public metadata uses the verified Living Worlds domain', () => {
   assert.ok(read('index.html').includes(`<link rel="canonical" href="${publicHost}/">`));
-  assert.ok(read('product-previews.html').includes(`<link rel="canonical" href="${publicHost}/product-previews.html">`));
+  assert.ok(read('product-previews.html').includes(`<link rel="canonical" href="${publicHost}/product-previews">`));
   assert.ok(read('robots.txt').includes(`${publicHost}/sitemap.xml`));
   assert.ok(read('sitemap.xml').includes(`${publicHost}/`));
   assert.ok(read('ecosystem-link.js').includes(`${publicHost}/`));
@@ -38,7 +38,7 @@ test('the public showcase promotes only current Living Worlds imagery and honest
     assert.ok(showcase.includes(`/assets/worlds/${asset}`));
     assert.ok(existsSync(new URL(`../assets/worlds/${asset}`, import.meta.url)));
   }
-  assert.match(read('index.html'), /Play the Tabletop/);
+  assert.match(read('index.html'), /Play The Broken Seal/);
 });
 
 test('the adventure gateway offers clearly labelled disposable practice without implying saved play is live', () => {
@@ -48,30 +48,29 @@ test('the adventure gateway offers clearly labelled disposable practice without 
 
   assert.match(home, /class="dashboard-hero gateway-hero"/);
   assert.match(home, /class="gateway-hero-art"/);
-  assert.match(home, /class="mode-gateway" aria-label="Explore Living Worlds modes"/);
+  assert.doesNotMatch(home, /class="mode-gateway"/, 'discovery is not duplicated below the hero');
   assert.match(home, /class="tabletop-spotlight" aria-labelledby="tabletop-spotlight-title"/);
   assert.match(home, /THE BROKEN SEAL · REGIONAL MAP/);
   assert.match(home, /FREE BROWSER PRACTICE/);
-  assert.match(home, /No account, network game actions, cloud save or connection to existing campaigns/);
-  assert.match(home, /06<\/strong><span>Regions/);
-  assert.match(home, /12<\/strong><span>Card copies/);
-  assert.match(home, /03<\/strong><span>Objectives/);
+  assert.match(home, /Reloading resets progress/);
   assert.ok(home.indexOf('class="tabletop-spotlight"') < home.indexOf('id="story-openings"'),
     'the tabletop spotlight appears before the narrative story grid');
   assert.ok(home.indexOf('gateway-cta gateway-cta-primary" href="/tabletop/practice"') > 0,
     'tabletop discovery is the primary action in the hero');
   assert.match(home, /href="#story-openings"/);
+  assert.match(home, /Read the opening scene, choose one of three actions, then see the result/);
+  assert.match(home, /visit the Watchtower for a clue/);
+  assert.match(home, /Guest progress stays with this browser/);
+  const connecting = home.slice(home.indexOf('id="auth"'), home.indexOf('id="dashboard"'));
+  assert.match(connecting, /href="\/tabletop\/practice"/, 'practice remains reachable before guest access connects');
   assert.match(home, /id="story-openings"/);
-  assert.match(home, /PLAYABLE NOW/);
   assert.match(home, /href="\/tabletop\/practice"/);
-  assert.match(home, /PRACTICE · NO SAVE/);
-  assert.match(home, /Real campaign saves are not live yet/);
   assert.doesNotMatch(home, /href="\/tabletop\/"/, 'the live dashboard must not link directly to unreleased tabletop mode');
   assert.match(showcase, /<section id="tabletop" class="tabletop"/);
   assert.match(home, /\/adventure-gateway\.css\?v=2/);
   assert.match(css, /\.tabletop-spotlight \{/);
   for (const asset of ['ashen-gate-cast.webp', 'neon-midnight-cast.webp', 'last-expedition-cast.webp', 'ashen-gate.webp']) {
-    assert.match(css, new RegExp(asset.replace('.', '\\.')));
+    assert.match(css + home, new RegExp(asset.replace('.', '\\.')));
   }
   assert.match(css, /@media \(max-width: 430px\)/);
   assert.match(css, /@media \(prefers-reduced-motion: reduce\)/);

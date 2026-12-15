@@ -98,6 +98,8 @@ async function verifyPracticeOpening({ page, fixture }) {
   await page.goto(new URL('/tabletop/practice', fixture.url).href);
   await page.getByRole('button', { name: 'Start practice', exact: true }).waitFor();
   assert.match(await page.locator('.intro-lead').innerText(), /recover the ward key.*third nightfall/);
+  assert.equal(await page.locator('.game-grid').getAttribute('aria-label'), 'Adventure board');
+  assert.equal(await page.locator('.campaign-panel').getAttribute('aria-label'), 'Your character and objectives');
   assert.match(await page.locator('.chapter-nav-title small').innerText(), /Start practice.*Lantern Market/);
   assert.equal(await page.getByRole('button', { name: 'End turn / Nightfall' }).isVisible(), false);
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2));

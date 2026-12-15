@@ -73,6 +73,12 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
   doc.querySelector('.chapter-nav-title .eyebrow').textContent = practice ? 'YOUR NEXT STEP' : 'ADVENTURE COMMANDS';
   doc.querySelector('.chapter-nav-title small').textContent = practice ? practiceNextStep(controller.state) : 'Every action waits for a committed server response.';
   if (practice) {
+    doc.querySelector('.release-note').setAttribute('aria-label', 'Practice and saving');
+    doc.querySelector('.chapter-nav').setAttribute('aria-label', 'Adventure controls');
+    doc.querySelector('.game-grid').setAttribute('aria-label', 'Adventure board');
+    doc.querySelector('.campaign-panel').setAttribute('aria-label', 'Your character and objectives');
+    doc.querySelector('.notes-panel').setAttribute('aria-label', 'Selected region or card');
+    el(doc, 'worldMap').setAttribute('aria-label', 'Select a region on the map or use the region buttons below.');
     const saveLink = doc.createElement('a');
     saveLink.href = saveOnDevice ? '/tabletop/practice' : '/tabletop/practice?save=local';
     saveLink.textContent = saveOnDevice ? 'Open a separate unsaved adventure' : 'Start or resume device-saved practice';

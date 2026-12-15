@@ -153,7 +153,9 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
       });
       characterPanel.replaceChildren(title, ...rows);
     }
-    if (practice || staging) doc.querySelector('.chapter-nav-title small').textContent = practiceNextStep(current);
+    if (practice || staging) doc.querySelector('.chapter-nav-title small').textContent = staging && !current
+      ? 'Choose Start adventure. Your first destination is Lantern Market, on the way to the Watchtower.'
+      : practiceNextStep(current);
     if (practice) {
       doc.querySelector('.chapter-nav-title small').textContent = current ? practiceNextStep(current)
         : saveOnDevice ? 'Choose Start / resume locally to open your adventure on this device.' : practiceNextStep(null);

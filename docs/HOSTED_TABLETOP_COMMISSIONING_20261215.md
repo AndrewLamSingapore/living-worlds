@@ -66,13 +66,22 @@ character sources. Independent dump/restore checks compare those rows and includ
 the private schema in their full fingerprint. Initial CI run 49482036194 passed policy, browser practice and schema recovery
 (including independent restore), then exposed 390px overflow in the new character
 panel. The panel now uses a responsive grid; the complete joined browser gate
-must pass on the final source before merge.
+passed all jobs in run 49483059364 at source `0c60388d02db670802b8d7ffa1e3d2b72900a0d6`.
 
 The hosted browser also completed a real move to Lantern Market, displayed the
 merchant's saved memory and recovered both revision 1 and that memory after a
 full reload. The retention function was rehearsed inside a rolled-back staging
 transaction: it removed an expired synthetic campaign and anonymous identity,
 while preserving the active owner-review campaign.
+
+The stable owner-only preview is
+https://living-worlds-git-private-tabletop-staging-andrew-lam-singapore.vercel.app/tabletop?play=staging .
+A cookie-free request to this address also returned HTTP 302 to Vercel SSO.
+The matching CORS setting is that exact origin. The review browser's expiring
+tester identity was enrolled through the staging management API; credentials
+remain in browser Auth storage, outside Git. Hosted membership revocation also
+blocked replay of a previously valid START receipt; the synthetic membership
+was restored after the negative test.
 
 ## Retention, rollback and remaining acceptance
 

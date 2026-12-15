@@ -63,8 +63,16 @@ and the absent sentinel gained no trust for it.
 
 The existing disposable SQL and joined Auth/Edge CI checks now inspect committed
 character sources. Independent dump/restore checks compare those rows and include
-the private schema in their full fingerprint. CI results and the final preview
-identity must be recorded after the run; a source test is not a deployment receipt.
+the private schema in their full fingerprint. Initial CI run 49482036194 passed policy, browser practice and schema recovery
+(including independent restore), then exposed 390px overflow in the new character
+panel. The panel now uses a responsive grid; the complete joined browser gate
+must pass on the final source before merge.
+
+The hosted browser also completed a real move to Lantern Market, displayed the
+merchant's saved memory and recovered both revision 1 and that memory after a
+full reload. The retention function was rehearsed inside a rolled-back staging
+transaction: it removed an expired synthetic campaign and anonymous identity,
+while preserving the active owner-review campaign.
 
 ## Retention, rollback and remaining acceptance
 

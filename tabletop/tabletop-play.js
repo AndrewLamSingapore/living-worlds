@@ -120,7 +120,7 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
 
   const characterPanel = staging ? doc.createElement('section') : null;
   if (characterPanel) {
-    characterPanel.className = 'release-note';
+    characterPanel.className = 'character-memory-panel';
     characterPanel.id = 'character-memory';
     characterPanel.setAttribute('aria-label', 'Characters and saved memories');
     characterPanel.setAttribute('aria-live', 'polite');
@@ -137,7 +137,7 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
     return {
       sample: current,
       title: practice ? `At ${REGIONS[current.location].name}` : `Attempt ${current.attempt} · Revision ${current.revision}`,
-      story: practice ? practiceResult(current) : `Last committed action: ${current.history.at(-1)?.type || 'START'} · ${current.history.at(-1)?.detail || 'The Ashen Gate'}.`,
+      story: (practice || staging) ? practiceResult(current) : `Last committed action: ${current.history.at(-1)?.type || 'START'} · ${current.history.at(-1)?.detail || 'The Ashen Gate'}.`,
     };
   };
 
@@ -153,6 +153,7 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
       });
       characterPanel.replaceChildren(title, ...rows);
     }
+    if (practice || staging) doc.querySelector('.chapter-nav-title small').textContent = practiceNextStep(current);
     if (practice) {
       doc.querySelector('.chapter-nav-title small').textContent = current ? practiceNextStep(current)
         : saveOnDevice ? 'Choose Start / resume locally to open your adventure on this device.' : practiceNextStep(null);

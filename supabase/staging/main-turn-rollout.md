@@ -4,7 +4,7 @@ This is an opt-in mechanics path for existing main campaigns. It is enabled on t
 
 `gm-turn` authenticates the bearer token with GoTrue. Staging additionally requires the expiring private tester allowlist. The request may contain only a campaign, an action ID, an expected turn, and a client request ID. A service-only SQL function resolves the action from current inventory, stats, NPC placement and membership. It commits mechanics, transcript, clock, witnesses, memories, directed relationships and an exact receipt together. Narration and client-provided state cannot patch mechanics.
 
-Supported actions are rest, approach a local NPC, consume a typed healing item, damage an NPC-owned item, promise/deliver an item, break that promise and request supplies using the current relationship. Healing requires a positive `inventory_items.state.heal_hp` value and is capped at 20. These actions do not implement combat, travel, quest progression, new character creation or rules editing. Legacy controls are hidden and rejected for enrolled campaigns. Unenrolled production campaigns continue using their current backend.
+Supported actions include rest, approaching a local NPC, typed healing, item damage, promises/delivery and relationship-dependent supplies. The progression extension adds configured travel, two-character combat and typed quest completion with XP. See [the progression rules and rollout](main-progression-rollout.md). Healing requires a positive `inventory_items.state.heal_hp` value and is capped at 20. New character creation and rules editing still use no legacy controls in enrolled campaigns. Unenrolled production campaigns continue using their current backend.
 
 ## Existing campaign rehearsal
 

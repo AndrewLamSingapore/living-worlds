@@ -306,11 +306,6 @@ body[data-world="last-expedition"] {
   white-space: nowrap;
 }
 
-.presence-mood {
-  color: var(--world-accent-2);
-  font-size: 14px;
-  text-transform: capitalize;
-}
 
 .presence-detail {
   margin-top: 3px;
@@ -615,10 +610,7 @@ body[data-world="last-expedition"] {
 .presence-variant-2 .presence-avatar { border-radius: 12px; transform: rotate(-3deg); }
 .presence-variant-3 .presence-avatar { clip-path: polygon(50% 0, 96% 26%, 84% 84%, 50% 100%, 16% 84%, 4% 26%); border-radius: 0; }
 .presence-headline { display:flex; align-items:center; justify-content:space-between; gap:6px; }
-.presence-role { flex:0; padding:2px 6px; border:1px solid hsl(var(--person-hue) 62% 56% / .45); border-radius:999px; color:hsl(var(--person-hue) 88% 78%); font-size:14px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
 .presence-objective { margin-top:4px; color:#e1e5ef; font-size:14px; line-height:1.35; }
-.presence-weapon,.weapon-line{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:7px;color:#f4dfb0;font-size:14px;line-height:1.25}
-.presence-weapon small,.weapon-line span:last-child{color:#9da6b9;font-size:14px;text-transform:uppercase;letter-spacing:.04em}
 .character-chip,.npc-chip,.stat-chip{display:flex!important;align-items:flex-start;gap:12px;border-left:3px solid hsl(var(--character-hue) 76% 58%)!important;background:linear-gradient(105deg,hsl(var(--character-hue) 62% 20% / .18),rgba(9,11,18,.7))!important}
 .character-copy,.stat-chip>div{min-width:0;flex:1}
 .character-icon,.stat-icon{display:grid;place-items:center;overflow:hidden;flex:0 0 42px;width:42px;height:42px;border:1px solid hsl(var(--character-hue) 82% 66% / .7);border-radius:14px;background:hsl(var(--character-hue) 55% 17%);box-shadow:0 0 22px hsl(var(--character-hue) 80% 52% / .2)}

@@ -1,0 +1,13 @@
+# Main campaign progression
+
+Extends the existing enrolled main-turn transaction with travel, short duels and quests. Configuration is server-owned: `private.main_turn_routes` defines directional scene connections, their minute costs and optional completed-quest gates. `private.main_turn_quest_rules` defines required scene, defeated NPC and/or witnessed item delivery, plus an XP reward. No routes or quests are inferred from prose or installed into existing campaigns by the migration.
+
+Combat uses the controlled living character's saved attack and armor against a local living NPC with stats. Each attack resolves one player attack and, if the opponent survives, one retaliation. A d20 of 1 misses; 20 hits and adds one damage; other rolls add the attack stat and compare with armor. Base damage is the attack stat clamped to 1–100. HP cannot fall below zero. Each exchange takes one minute. Rolls, stats, HP, native encounter/participant changes, witnesses, memories and the exact receipt are committed together. Only attack or withdrawal is offered during a duel. Withdrawal ends it without an extra attack. Defeat ends the encounter, updates character status and removes unavailable actions. This implements two-character exchanges, not an initiative-based party combat ruleset.
+
+Travel moves the campaign's shared party scene and living PCs, then advances the saved world clock by the route's cost. Departure witnesses come from the scene before travel. Arrival NPCs do not retroactively observe the departure or earlier fights.
+
+Quest completion is an explicit action offered only when every configured condition and inbound quest dependency passes. Completion and XP commit together once. A retry returns the original receipt; a fresh attempt cannot collect the reward again. Quests with no typed completion rule remain unchanged. Positive `UNLOCKS`, `REQUIRES` and `BRANCHES_TO` edges require a completed predecessor; a completed `BLOCKS` predecessor prevents the claim.
+
+The synthetic Archive Road playtest configures a 15-minute outward route, Vale's encounter, a 40-XP quest, a seven-minute return route and a dependent 10-XP report. The archive quest also unlocks a Citadel route. Configuration and private rule tables remain inaccessible to client roles.
+
+The approved staging project is `wikcykvzeosaijizkakz`. Existing seven-day access and hourly retention cover these campaigns. Apply the CLI-created progression migration after fresh SQL/Auth/browser qualification, then rehearse the real hosted path with synthetic data. The existing `gm-turn` Edge function calls the same SQL entrypoint; it requires no redeployment for this change. Production cutover is a separate rollout.

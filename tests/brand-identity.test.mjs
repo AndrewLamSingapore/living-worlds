@@ -58,7 +58,7 @@ test('the adventure gateway offers clearly labelled disposable practice without 
   assert.ok(home.indexOf('gateway-cta gateway-cta-primary" href="/tabletop/practice"') > 0,
     'tabletop discovery is the primary action in the hero');
   assert.match(home, /href="#story-openings"/);
-  assert.match(home, /Read the opening scene, choose one of three actions, then see the result/);
+  assert.match(home, /Read the opening scene, choose an action, then see the result/);
   assert.match(home, /visit the Watchtower for a clue/);
   assert.match(home, /Guest progress stays with this browser/);
   const connecting = home.slice(home.indexOf('id="auth"'), home.indexOf('id="dashboard"'));

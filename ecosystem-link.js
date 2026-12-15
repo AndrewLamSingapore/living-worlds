@@ -46,15 +46,4 @@ if(current==='gamePlatform'){
 const source = current === 'gamePlatform' ? 'game-platform' : current === 'portal' ? 'portal' : 'authority-engine';
 const contactUrl = `https://authority-engine-app.vercel.app/contact?source=${source}&intent=collaboration`;
 const contact = document.createElement('a'); contact.href = contactUrl; contact.textContent = 'Talk with Andrew ↗'; contact.className = 'ecosystem-talk'; nav.append(contact);
-const bridge = document.createElement('section'); bridge.className = 'relationship-bridge'; bridge.setAttribute('aria-label','Continue the conversation');
-const intro = document.createElement('div');
-const overline = document.createElement('p'); overline.className = 'relationship-kicker'; overline.textContent = 'BUILT BY ANDREW LAM';
-const title = document.createElement('h2'); title.textContent = current === 'portal' ? 'What connection did you see?' : 'Your next idea could become a world.';
-const copy = document.createElement('p'); copy.textContent = current === 'portal' ? 'I’m Andrew Lam. I built The Portal to explore connections between ideas. Bring a question, a useful source or a project you want to investigate together.' : 'I’m Andrew Lam. I’m exploring worlds where choices matter. Tell me about a story, learning experience or interactive project you would like to build.';
-intro.append(overline,title,copy);
-const actions = document.createElement('div'); actions.className = 'relationship-actions';
-const talk = document.createElement('a'); talk.href = contactUrl; talk.textContent = current === 'portal' ? 'Explore an idea with Andrew ↗' : 'Discuss a creative project ↗'; talk.className = 'relationship-primary';
-const linkedIn = document.createElement('a'); linkedIn.href = 'https://www.linkedin.com/in/lam-teck-sing-andrew-79886719'; linkedIn.textContent = 'Connect on LinkedIn';
-actions.append(talk,linkedIn,link('orqevia','Explore ORQEVIA · 奥启维亚 ↗','creator_bridge')); bridge.append(intro,actions);
-(document.querySelector('main') || document.querySelector('footer'))?.after(bridge);
 captureIncomingReferral();

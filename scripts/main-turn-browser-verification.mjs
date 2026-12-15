@@ -27,9 +27,9 @@ export async function verifyMainTurnBrowser({browser,url,publicKey,admin,sql}){
    // The server commits, but the browser loses the response. Reload must retry the exact command.
    let lost=false;await page.route('**/functions/v1/gm-turn',async route=>{const body=route.request().postDataJSON();if(!lost&&body.action?.startsWith('aid:')){lost=true;await route.fetch();await route.abort('failed');}else await route.continue();});
    await page.locator(`[data-choice="aid:${f.target}:${f.item}"]`).click();await page.waitForFunction(()=>document.querySelector('#notice')?.classList.contains('bad'));
-   await page.unroute('**/functions/v1/gm-turn');await page.reload();await page.locator(`#campaigns [data-id="${f.campaign}"]`).click();await page.getByRole('button',{name:'Retry pending action',exact:true}).click();
+   await page.unroute('**/functions/v1/gm-turn');await page.reload();await page.locator(`#campaigns [data-id="${f.campaign}"]`).click();await page.locator(`[data-choice="aid:${f.target}:${f.item}"]`).click();
    await page.getByText(/Turn 2 advanced/).waitFor();const stored=await admin.from('inventory_items').select('quantity').eq('id',f.item).single();assert.equal(stored.data.quantity,7);
-   const turns=await admin.from('game_turns').select('id').eq('campaign_id',f.campaign).eq('turn_no',2);assert.equal(turns.data.length,2);
+   const turns=await admin.from('game_turns').select('id').eq('campaign_id',f.campaign).eq('turn_no',2);assert.equal(turns.data.length,2);assert.ok(!(await page.locator('#transcript').innerText()).includes('aid:'));
    await page.waitForFunction(()=>document.querySelector('#quickChoices [data-choice="rest"]'));
    assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    console.log(`PASS main app ${width}px: migrated campaign, local witnesses, true equipment, lost response → reload → exact committed retry`);

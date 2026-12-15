@@ -35,9 +35,9 @@ function showCommittedTurn(data,action){
  campaign={...campaign,world_state:data.world_state};cache.clock=data.world_clock;
  for(const needs of data.survival||[]){const pc=cache.entities.find(x=>x.id===needs.entity_id);if(pc)pc.state={...pc.state,needs};}
  const transcript=$('#transcript');transcript.querySelector('[data-provisional]')?.remove();
- for(const [speaker,content] of [['PLAYER',action],['GM',data.gm]]){const article=document.createElement('article');article.className=`turn ${speaker.toLowerCase()}`;const label=document.createElement('small'),text=document.createElement('p');label.textContent=speaker;text.textContent=content;article.append(label,text);transcript.append(article);}
+ for(const [speaker,content] of [['PLAYER',data.player_action||action],['GM',data.gm]]){const article=document.createElement('article');article.className=`turn ${speaker.toLowerCase()}`;const label=document.createElement('small'),text=document.createElement('p');label.textContent=speaker;text.textContent=content;article.append(label,text);transcript.append(article);}
  $('#clockLabel').textContent=`World time · Day ${data.world_clock?.day} ${String(data.world_clock?.hour||0).padStart(2,'0')}:${String(data.world_clock?.minute||0).padStart(2,'0')}`;
- $('#openingLabel').textContent=data.world_state?.scene_label||'';
+ $('#openingLabel').textContent=data.world_state?.scene_label||data.world_state?.location||'Your next decision';
  campaign.mainActions=data.actions;$('#quickChoices').innerHTML=turnChoiceMarkup(data.actions||data.choices||[],esc);
  document.querySelectorAll('.choice').forEach(button=>button.onclick=()=>submitChoice(button.dataset.choice));
  document.dispatchEvent(new CustomEvent('game:scene-ready',{detail:{campaignId:campaign.id,sourceTurn:data.turn,lastNarrative:data.gm,worldState:data.world_state}}));

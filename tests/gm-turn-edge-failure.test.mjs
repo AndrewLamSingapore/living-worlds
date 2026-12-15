@@ -14,7 +14,7 @@ const helperUrl = 'data:text/javascript,' + encodeURIComponent(helperSource);
 const helpers = await import(helperUrl);
 
 const matchingEnvelope = {tenant_id:'campaign-1', actor_id:'fixture-user', action:'gm.turn', idempotency_key:'gm:request-1', parameters:{action:'Investigate'}};
-function edgeHarness(reservationError, priorResult = null, priorEnvelope = matchingEnvelope, replayError = null, narrativeLookup = {data:null,error:null}) {
+function edgeHarness(reservationError, priorResult = null, priorEnvelope = matchingEnvelope, replayError = null, narrativeLookup = {data:null,error:null}, choices = []) {
   const calls = [];
   let handler;
   const chain = (terminal, label) => ({
@@ -34,7 +34,7 @@ function edgeHarness(reservationError, priorResult = null, priorEnvelope = match
       calls.push('user.from:' + table);
       if (table === 'narrative_sessions') return chain(Promise.resolve(narrativeLookup),'narrative');
       if (table !== 'campaigns') throw new Error('unexpected user table: ' + table);
-      return chain(Promise.resolve({ data: { id: 'campaign-1', title: 'Fixture', world_state: {} } }), 'campaigns');
+      return chain(Promise.resolve({ data: { id: 'campaign-1', title: 'Fixture', world_state: {choices} } }), 'campaigns');
     },
   };
   const admin = {
@@ -156,4 +156,21 @@ test('narrative registry lookup failure cannot fall through to legacy writes',as
  const {handler,calls}=edgeHarness(null,null,matchingEnvelope,null,{data:null,error:{code:'PGRST205'}});
  const response=await invoke(handler);assert.equal(response.status,503);assert.equal((await response.json()).error,'turn_authority_unavailable');
  assert.ok(!calls.some(call=>call.startsWith('admin.')));
+});
+
+test('completed legacy replay remains available after scene choices change',async()=>{
+ const prior={turn:3,gm:'Previously committed scene.'};
+ const {handler,calls}=edgeHarness({code:'23505'},prior,matchingEnvelope,null,{data:null,error:null},['Follow the new trail']);
+ const response=await invoke(handler);assert.equal(response.status,200);assert.deepEqual(await response.json(),{...prior,replayed:true});
+ assert.ok(!calls.includes('audit.insert'));assert.ok(!calls.some(c=>c.startsWith('admin.rpc:')));
+});
+test('a new unavailable choice remains rejected without reserving or claiming a turn',async()=>{
+ const {handler,calls}=edgeHarness(null,null,matchingEnvelope,null,{data:null,error:null},['Follow the new trail']);
+ const response=await invoke(handler);assert.equal(response.status,400);assert.equal((await response.json()).error,'choice_required');
+ assert.ok(!calls.includes('audit.insert'));assert.ok(!calls.some(c=>c.startsWith('admin.rpc:')));
+});
+test('changed-choice replay still rejects a receipt belonging to another actor',async()=>{
+ const {handler,calls}=edgeHarness({code:'23505'},{turn:3}, {...matchingEnvelope,actor_id:'another-user'},null,{data:null,error:null},['Follow the new trail']);
+ const response=await invoke(handler);assert.equal(response.status,409);assert.equal((await response.json()).error,'turn_replay_conflict');
+ assert.ok(!calls.includes('audit.insert'));
 });

@@ -181,6 +181,11 @@ export async function verifyP4EAuthEdge({ url, publicKey, secretKey, sql, pass =
   assert.equal(initial.revision, 0);
   const {verifyCharacterGoTrue}=await import('./character-gotrue-verification.mjs');
   await verifyCharacterGoTrue({url,publicKey,sql,campaignId:service.campaignId,signed});
+  const {mainTurnFixture}=await import('./main-turn-fixture.mjs');
+  const mainFixture=mainTurnFixture(signed[0].id);sql(mainFixture.sql);
+  checked(await admin.from('campaign_members').insert({campaign_id:mainFixture.campaign,user_id:signed[2].id,role:'SPECTATOR',status:'ACTIVE'}),'main spectator');
+  const {verifyMainTurnAuth}=await import('./main-turn-auth-verification.mjs');
+  await verifyMainTurnAuth({url,key:publicKey,fixture:mainFixture,actors:{owner:signed[0],outsider:signed[1],spectator:signed[2]},pass});
   const ownerCampaign = checked(await owner.from('campaigns').insert({owner_id:signed[0].id,title:'Narrative acceptance',world_state:{narrative_mode:'ashen-gate-memory-v1'}}).select('id').single(),'narrative campaign');
   const secondCampaign = checked(await visitor.from('campaigns').insert({owner_id:signed[1].id,title:'Matched narrative acceptance',world_state:{narrative_mode:'ashen-gate-memory-v1'}}).select('id').single(),'matched narrative campaign');
   checked(await admin.from('campaign_members').insert({campaign_id:ownerCampaign.id,user_id:signed[2].id,role:'SPECTATOR',status:'ACTIVE'}),'narrative spectator');

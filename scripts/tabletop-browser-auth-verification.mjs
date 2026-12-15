@@ -75,7 +75,7 @@ async function inspectSession(page) {
   });
 }
 
-export async function verifyP4GBrowserAuthEdge({ url, publicKey, secretKey }) {
+export async function verifyP4GBrowserAuthEdge({ url, publicKey, secretKey,sql }) {
   verifyP4ELocalTarget(url, publicKey, secretKey);
   let browser;
   let fixture;
@@ -180,6 +180,8 @@ export async function verifyP4GBrowserAuthEdge({ url, publicKey, secretKey }) {
     }
     const {verifyNarrativeBrowser}=await import('./narrative-browser-verification.mjs');
     await verifyNarrativeBrowser({browser,url,publicKey,admin});
+    const {verifyMainTurnBrowser}=await import('./main-turn-browser-verification.mjs');
+    await verifyMainTurnBrowser({browser,url,publicKey,admin,sql});
     assert.equal(accountIds.size, 3);
     console.log('PASS P4G three independent real-browser anonymous accounts and private storage');
   } finally {

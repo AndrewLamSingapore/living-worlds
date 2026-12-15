@@ -389,7 +389,7 @@ function characterIdentity(name,details=[]){
   ];
   const match=roles.find(([pattern])=>pattern.test(objective+name.toLowerCase()));
   const visual=window.gameCharacterVisual?.(name,details[0]||'',match?.[1]||'NPC');
-  return{hue:visual?.hue??Math.abs(hash)%360,role:match?.[1]||'Unknown',initials:visual?.initials||name.slice(0,2).toUpperCase(),portrait:window.gameCharacterPortrait?.(name),variant:Math.abs(hash)%4,weaponIcon:visual?.weaponIcon||'🗡️',weapon:visual?.weapon||'Frontier shortblade',damage:visual?.damage||'1d6 + 1'};
+  return{hue:visual?.hue??Math.abs(hash)%360,role:match?.[1]||'Unknown',initials:visual?.initials||name.slice(0,2).toUpperCase(),portrait:window.gameCharacterPortrait?.(name),variant:Math.abs(hash)%4};
 }
 
 function updatePeoplePresent(){
@@ -412,7 +412,7 @@ function updatePeoplePresent(){
   }
   const visible=characters.slice(0,4);
   if(!visible.length){
-    target.innerHTML='<div class="presence-empty">No one is close enough to read yet. The world is still moving beyond this scene.</div>';
+    target.innerHTML='<div class="presence-empty">No characters are confirmed present.</div>';
     return;
   }
   target.replaceChildren(...visible.map(({name,mood,details})=>{
@@ -438,7 +438,6 @@ function updatePeoplePresent(){
     const moodLine=document.createElement('div');
     const objective=document.createElement('div');
     const detail=document.createElement('div');
-    const weapon=document.createElement('div');
     strong.textContent=name;
     role.className='presence-role';
     role.textContent=identity.role;
@@ -449,9 +448,7 @@ function updatePeoplePresent(){
     objective.textContent=details[0]||'Watching what you choose.';
     detail.className='presence-detail';
     detail.textContent=details[1]||'No shared history yet.';
-    weapon.className='presence-weapon';
-    weapon.innerHTML=`<span aria-hidden="true">${identity.weaponIcon}</span><b>${identity.weapon}</b><small>${identity.damage} · equipped</small>`;
-    copy.append(headline,moodLine,objective,detail,weapon);
+    copy.append(headline,moodLine,objective,detail);
     item.append(avatar,copy);
     return item;
   }));

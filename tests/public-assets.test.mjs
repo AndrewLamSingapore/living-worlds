@@ -25,7 +25,7 @@ test('turn outcomes are announced through a live region', () => {
     html.includes('id="notice" class="notice" role="status" aria-live="polite" aria-atomic="true"'),
     'the notice container is a polite live region',
   );
-  assert.match(read('app.js'), /notice\('The world is advancing/);
+  assert.match(read('app.js'), /notice\('Resolving your action/);
 });
 
 test('the material redesign loads after every legacy stylesheet', () => {

@@ -49,6 +49,8 @@ async function verifyPublicContentPolicy() {
     await page.locator('#auth h1').waitFor({state:'visible'});
     await page.locator('#soundToggle').waitFor({state:'visible'});
     await page.locator('#guestRetry').waitFor({state:'visible',timeout:30000});
+    assert.equal(await page.locator('#auth').getByRole('link', { name: /Play The Broken Seal/ }).isVisible(), true,
+      'practice remains accessible when story authentication fails');
     assert.ok(modules.some(u=>u.includes('@supabase/supabase-js')), 'actual external Supabase module response missing');
     assert.deepEqual(errors,[], 'public homepage JS errors');
     assert.deepEqual(violations,[], 'public homepage enforced CSP violations');
@@ -91,10 +93,42 @@ async function withFixture(viewport, check) {
 const waitRevision = (page, revision) => page.waitForFunction(expected =>
   document.querySelector('#announcement')?.textContent?.includes(`Saved revision ${expected}.`), revision);
 
+async function verifyPracticeOpening({ page, fixture }) {
+  const before = fixture.statistics().events;
+  await page.goto(new URL('/tabletop/practice', fixture.url).href);
+  await page.getByRole('button', { name: 'Start practice', exact: true }).waitFor();
+  assert.match(await page.locator('.intro-lead').innerText(), /recover the ward key.*third nightfall/);
+  assert.match(await page.locator('.chapter-nav-title small').innerText(), /Start practice.*Lantern Market/);
+  assert.equal(await page.getByRole('button', { name: 'End turn / Nightfall' }).isVisible(), false);
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2));
+  await page.getByRole('button', { name: 'Start practice', exact: true }).click();
+  await page.locator('#announcement').filter({ hasText: 'Practice step 0.' }).waitFor();
+  assert.match(await page.locator('.chapter-nav-title small').innerText(), /Select Lantern Market/);
+  const destination = page.locator('.region-list [data-region="lantern-market"]');
+  await destination.focus();
+  await destination.press('Enter');
+  assert.match(await page.locator('#practice-action-guidance').innerText(), /2 action points remaining/);
+  const move = page.getByRole('button', { name: 'Move to selected region' });
+  assert.equal(await page.locator('.board-panel').getByRole('button', { name: 'Move to selected region' }).count(), 1);
+  await move.click();
+  await page.locator('#announcement').filter({ hasText: 'Practice step 1.' }).waitFor();
+  assert.match(await page.locator('#momentStory').innerText(), /moved to Lantern Market\. 2 action points remain/);
+  assert.match(await page.locator('.chapter-nav-title small').innerText(), /Reach the Watchtower/);
+  assert.equal(await page.locator('#apValue').innerText(), '2 / 3');
+  assert.equal(fixture.statistics().events, before, 'browser practice creates no server events');
+  await page.reload();
+  await page.getByRole('button', { name: 'Start practice', exact: true }).waitFor();
+  assert.match(await page.locator('.chapter-nav-title small').innerText(), /Start practice.*Lantern Market/);
+}
+
 try {
   // The GitHub Ubuntu runner already supplies Chrome; no downloaded browser,
   // browser-driver installation or hosted test target is necessary.
   browser = await chromium.launch({ headless: true, channel: 'chrome' });
+  for (const width of [320, 390, 1360]) {
+    await withFixture({ width, height: 850 }, verifyPracticeOpening);
+    console.log(`PASS ${width}px practice opening: clear objective, first keyboard move, visible result and fresh reload`);
+  }
   await withFixture({ width: 1360, height: 850 }, async ({ page, fixture }) => {
     const start = page.getByRole('button', { name: 'Start adventure' });
     assert.equal(await start.isEnabled(), true);

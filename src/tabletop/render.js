@@ -82,7 +82,7 @@ export function renderStage(doc, stage, index, onCard) {
     button.addEventListener('click', () => onCard(instanceId));
     return button;
   });
-  if (cardElements.length === 0) cardElements.push(child(doc, 'p', 'empty-hand', 'Your hand is empty in this sample.'));
+  if (cardElements.length === 0) cardElements.push(child(doc, 'p', 'empty-hand', 'Your hand is empty.'));
   $(doc, 'cardList').replaceChildren(...cardElements);
   text(doc, 'handCount', String(state.hand.length).padStart(2, '0'));
 
@@ -124,7 +124,7 @@ export function renderSelection(doc, stage, selectedRegion, selectedCard, { live
     text(doc, 'detailHeading', card.name);
     text(doc, 'detailText', card.description);
     text(doc, 'detailFoot', practice
-      ? 'Select Play selected card to apply its rule in this disposable practice adventure.'
+      ? 'Choose Play selected card to use this card. Check the action preview before confirming.'
       : live
       ? 'Select Play selected card to ask the local rules server to validate and commit this action.'
       : 'This is a sample card. In a future live session, the server will validate its cost, ownership and prerequisites.');

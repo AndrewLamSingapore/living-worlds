@@ -4,8 +4,48 @@ import { readFileSync } from 'node:fs';
 import { createPracticeController } from '../src/tabletop/practice-controller.js';
 import { DEMO_STAGES } from '../src/tabletop/demo-data.js';
 import { startLocalTabletopServer } from '../scripts/tabletop-local-server.mjs';
+import { practiceNextStep, practiceResult } from '../tabletop/tabletop-play.js';
 
 const read = path => readFileSync(new URL(`../${path}`, import.meta.url), 'utf8');
+
+test('practice directions follow the original game state from the first move to victory and restart', async () => {
+  const game = createPracticeController();
+  assert.match(practiceNextStep(game.state), /Start practice/);
+  await game.start();
+  assert.match(practiceNextStep(game.state), /Select Lantern Market/);
+  const route = DEMO_STAGES.find(stage => stage.id === 'victory').actions;
+  await game.act(route[0]);
+  assert.match(practiceResult(game.state), /moved to Lantern Market\. 2 action points remain/);
+  assert.match(practiceNextStep(game.state), /Reach the Watchtower/);
+  await game.act(route[1]);
+  assert.match(practiceNextStep(game.state), /Old Archive using Quiet Geometry/);
+  await game.act(route[2]);
+  assert.match(practiceNextStep(game.state), /End turn to begin the next day/);
+  for (const action of route.slice(3)) await game.act(action);
+  assert.match(practiceNextStep(game.state), /seal is restored.*Restart/);
+  assert.match(practiceResult(game.state), /restored the Gatehouse seal/);
+  await game.act({ type: 'RESTART' });
+  assert.match(practiceNextStep(game.state), /Select Lantern Market/);
+});
+
+test('practice directions explain a blocked crossing and the final night without inventing a legal move', async () => {
+  const game = createPracticeController();
+  await game.start();
+  await game.act({ type: 'MOVE', destination: 'ashfield-crossing' });
+  assert.match(practiceNextStep(game.state), /sentinel blocks passage/);
+  await game.act({ type: 'END_TURN' });
+  await game.act({ type: 'END_TURN' });
+  await assert.rejects(game.act({ type: 'PLAY_CARD', card_id: 'mend:1' }), /seal_prerequisite/);
+  const snapshot = game.state;
+  for (const action of [{ type: 'PLAY_CARD', card_id: 'parley:1' },
+    { type: 'MOVE', destination: 'gatehouse' }, { type: 'MOVE', destination: 'lantern-market' }]) await game.act(action);
+  assert.equal(game.state.day, snapshot.day);
+  assert.equal(game.state.actionPoints, 0);
+  assert.match(practiceNextStep(game.state), /End turn to finish this attempt/);
+  await game.act({ type: 'END_TURN' });
+  assert.match(practiceNextStep(game.state), /third night has fallen.*Restart/);
+  assert.match(practiceResult(game.state), /before you restored the seal/);
+});
 
 test('browser practice plays the canonical full original winning route with no database', async () => {
   const game = createPracticeController();

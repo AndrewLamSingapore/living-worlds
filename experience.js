@@ -8,7 +8,7 @@ const worlds={
     art:'/assets/worlds/ashen-gate-cast.webp',
     accent:'#ff9b61',
     premise:'The final gate is closing. Someone outside knows your name—and carries proof that the city was built on a lie.',
-    danger:'Ash plague moves through the refugees while the gate mechanism begins its final cycle. Every person admitted changes who will survive inside.',
+    danger:'Decide who crosses before the Ashen Gate seals forever.',
     atmosphere:'Ash falls beyond the wall',
     characters:[
       ['Captain Ilyan Rook','Severe commander buying time for an evacuation',19],
@@ -23,7 +23,7 @@ const worlds={
     art:'/assets/worlds/neon-midnight-cast.webp',
     accent:'#5ff4ff',
     premise:'A train arrives seven years late. Every passenger remembers a future that has not happened—including yours.',
-    danger:'Vanta Security is sealing Platform Nine. The passengers will be erased unless you establish that their memories—and their personhood—are real.',
+    danger:'Escape Platform Nine and authenticate the assassination footage.',
     atmosphere:'Rain strikes Platform Nine',
     characters:[
       ['Inspector Orin Kade','Controlled pursuer whose daughter is on the train',28],
@@ -37,7 +37,7 @@ const worlds={
     art:'/assets/worlds/last-expedition-cast.webp',
     accent:'#63e2c6',
     premise:'Your missing expedition broadcasts one final message from beneath an ocean that should not exist.',
-    danger:'Containment charges are counting down while something beneath the drowned observatory reconstructs the missing explorers from memory.',
+    danger:'Reach the drowned observatory before demolition.',
     atmosphere:'The deep answers in your voice',
     characters:[
       ['Commander Voss','Containment leader guarding your erased order',24],

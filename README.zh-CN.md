@@ -8,9 +8,9 @@
 
 ## 初次访问
 
-Living Worlds 探索玩家选择能够影响游戏状态的互动叙事。从浏览器桌游练习开始，了解规则以及设备本地与托管游戏的区别。
+Living Worlds 是互动角色扮演游戏原型。在浏览器桌游练习中选择行动，查看规则如何更新游戏状态；尝试其他选择以探索不同结果。练习可在设备本地运行，无需账户或模型调用。
 
-[打开 Living Worlds](https://living-worlds-andrew-lam-singapore.vercel.app/) · [桌游练习](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice) · [全新安装](docs/FRESH_INSTALL.md)
+[**立即体验桌游练习**](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice) · [打开 Living Worlds](https://living-worlds-andrew-lam-singapore.vercel.app/) · [全新安装](docs/FRESH_INSTALL.md)
 
 **当前边界：** 这是原型；设备本地练习不同于服务器权威战役、商业采用或经验证的成果。
 

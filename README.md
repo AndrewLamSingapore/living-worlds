@@ -8,7 +8,7 @@
 
 ## First-time visitor
 
-Living Worlds is an interactive role-playing game prototype. Choose an action in browser tabletop practice and see the rules update the game state; repeat with a different choice to explore another outcome. Practice can run locally on your device without an account or model call.
+Choose a world, take a turn and see what changes. Living Worlds is an interactive role-playing game prototype: try The Broken Seal tabletop adventure, recover the ward key and restore the Gatehouse seal before the third nightfall. Browser practice needs no account or model call; hosted campaigns are separate.
 
 [**Play tabletop practice**](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice) · [Open Living Worlds](https://living-worlds-andrew-lam-singapore.vercel.app/) · [Fresh installation](docs/FRESH_INSTALL.md)
 

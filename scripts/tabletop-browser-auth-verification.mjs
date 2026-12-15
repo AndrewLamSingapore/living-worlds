@@ -173,6 +173,9 @@ export async function verifyP4GBrowserAuthEdge({ url, publicKey, secretKey }) {
           'browser must send authenticated Edge requests and reload the saved state');
         assert.deepEqual(errors, [], 'no external requests, page JS errors, or invalid Edge credentials');
         console.log(`PASS P4G ${width}px: real Chrome Auth JWT → Edge → saved SQL → reload`);
+      } catch(error) {
+        const announcement=await page.locator('#announcement').textContent().catch(()=>null);
+        throw new Error(`P4G ${width}px: ${error.message}; browser errors: ${errors.join(' | ')}; status: ${announcement || 'unavailable'}`);
       } finally { await context.close(); }
     }
     const {verifyNarrativeBrowser}=await import('./narrative-browser-verification.mjs');

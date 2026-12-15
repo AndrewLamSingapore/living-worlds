@@ -181,4 +181,13 @@ export async function verifyP4EAuthEdge({ url, publicKey, secretKey, sql, pass =
   assert.equal(initial.revision, 0);
   const {verifyCharacterGoTrue}=await import('./character-gotrue-verification.mjs');
   await verifyCharacterGoTrue({url,publicKey,sql,campaignId:service.campaignId,signed});
+  const ownerCampaign = checked(await owner.from('campaigns').insert({owner_id:signed[0].id,title:'Narrative acceptance',world_state:{narrative_mode:'ashen-gate-memory-v1'}}).select('id').single(),'narrative campaign');
+  const secondCampaign = checked(await visitor.from('campaigns').insert({owner_id:signed[1].id,title:'Matched narrative acceptance',world_state:{narrative_mode:'ashen-gate-memory-v1'}}).select('id').single(),'matched narrative campaign');
+  checked(await admin.from('campaign_members').insert({campaign_id:ownerCampaign.id,user_id:signed[2].id,role:'SPECTATOR',status:'ACTIVE'}),'narrative spectator');
+  const fourth=createClient(url,publicKey,clientOptions),fourthAuth=checked(await fourth.auth.signInAnonymously(),'narrative outsider');
+  const {verifyNarrativeAuth}=await import('./narrative-auth-verification.mjs');
+  await verifyNarrativeAuth({url,key:publicKey,actors:{owner:{id:signed[0].id,token:signed[0].token,campaignId:ownerCampaign.id},
+    secondOwner:{id:signed[1].id,token:signed[1].token,campaignId:secondCampaign.id},spectator:{id:signed[2].id,token:signed[2].token},
+    outsider:{id:fourthAuth.user.id,token:fourthAuth.session.access_token}},pass});
+
 }

@@ -13,7 +13,7 @@ const helperUrl = 'data:text/javascript,' + encodeURIComponent(helperSource);
 const helpers = await import(helperUrl);
 
 const matchingEnvelope = {tenant_id:'campaign-1', actor_id:'fixture-user', action:'gm.turn', idempotency_key:'gm:request-1', parameters:{action:'Investigate'}};
-function edgeHarness(reservationError, priorResult = null, priorEnvelope = matchingEnvelope, replayError = null) {
+function edgeHarness(reservationError, priorResult = null, priorEnvelope = matchingEnvelope, replayError = null, narrativeLookup = {data:null,error:null}) {
   const calls = [];
   let handler;
   const chain = (terminal, label) => ({
@@ -31,6 +31,7 @@ function edgeHarness(reservationError, priorResult = null, priorEnvelope = match
     },
     from(table) {
       calls.push('user.from:' + table);
+      if (table === 'narrative_sessions') return chain(Promise.resolve(narrativeLookup),'narrative');
       if (table !== 'campaigns') throw new Error('unexpected user table: ' + table);
       return chain(Promise.resolve({ data: { id: 'campaign-1', title: 'Fixture', world_state: {} } }), 'campaigns');
     },
@@ -143,4 +144,15 @@ test('replay lookup errors fail closed without mutation',async()=>{
  assert.equal(response.status,503);
  assert.deepEqual(await response.json(),{error:'turn_reservation_unavailable'});
  assert.ok(!calls.some(call=>call.startsWith('admin.rpc:')));
+});
+
+test('registered narrative campaigns cannot enter the legacy multi-write route',async()=>{
+ const {handler,calls}=edgeHarness(null,null,matchingEnvelope,null,{data:{id:'registered'},error:null});
+ const response=await invoke(handler);assert.equal(response.status,409);assert.equal((await response.json()).error,'use_committed_narrative_action');
+ assert.ok(!calls.some(call=>call.startsWith('admin.')));
+});
+test('narrative registry lookup failure cannot fall through to legacy writes',async()=>{
+ const {handler,calls}=edgeHarness(null,null,matchingEnvelope,null,{data:null,error:{code:'PGRST205'}});
+ const response=await invoke(handler);assert.equal(response.status,503);assert.equal((await response.json()).error,'turn_authority_unavailable');
+ assert.ok(!calls.some(call=>call.startsWith('admin.')));
 });

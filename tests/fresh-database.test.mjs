@@ -40,6 +40,10 @@ test('future timestamped migration retains its identity; backdated and duplicate
   assert.deepEqual(record.staged.slice(1).map(input => input.file), [
     '20261129111053_tabletop_sessions_v1.sql',
     '20261215062751_witnessed_character_outcomes.sql',
+    '20261215104538_committed_narrative_memory.sql',
+    '20261215105219_narrative_start_receipts.sql',
+    '20261215105635_narrative_transition_integrity.sql',
+    '20261215110817_narrative_write_isolation.sql',
     '20990101000000_future.sql',
   ]);
   assert.ok(existsSync(path.join(output, 'supabase', 'migrations', '20261129111053_tabletop_sessions_v1.sql')));

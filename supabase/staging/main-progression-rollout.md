@@ -11,3 +11,5 @@ Quest completion is an explicit action offered only when every configured condit
 The synthetic Archive Road playtest configures a 15-minute outward route, Vale's encounter, a 40-XP quest, a seven-minute return route and a dependent 10-XP report. The archive quest also unlocks a Citadel route. Configuration and private rule tables remain inaccessible to client roles.
 
 The approved staging project is `wikcykvzeosaijizkakz`. Existing seven-day access and hourly retention cover these campaigns. Apply the CLI-created progression migration after fresh SQL/Auth/browser qualification, then rehearse the real hosted path with synthetic data. The existing `gm-turn` Edge function calls the same SQL entrypoint; it requires no redeployment for this change. Production cutover is a separate rollout.
+
+Source `20261215220916_main_campaign_progression.sql` was applied to the approved staging project as hosted migration `20261215222051`. The hosted ledger keeps its assigned identity. Authenticated hosted travel, combat, exact retry, concurrent quest reward and gated-route checks passed with synthetic data. No production database change is included.

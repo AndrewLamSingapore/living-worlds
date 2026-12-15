@@ -36,6 +36,8 @@ export async function verifyMainTurnBrowser({browser,url,publicKey,admin,sql}){
    const jp=await admin.rpc('main_turn_migration_plan',{p_campaign:journey.campaign,p_actor:owner});assert.equal(jp.error,null);
    const je=await admin.rpc('main_turn_enroll',{p_campaign:journey.campaign,p_actor:owner,p_expected_fingerprint:jp.data.fingerprint});assert.equal(je.error,null);
    await page.reload();await page.locator(`#campaigns [data-id="${journey.campaign}"]`).click();
+   await page.locator(`[data-choice="travel:${journey.outbound}"]`).waitFor();
+   assert.match(await page.locator('#questFocus').innerText(),/Clear the archive passage/);
    let currentTurn=1;
    const choose=async action=>{await page.locator(`[data-choice="${action}"]`).click();currentTurn++;await page.getByText(new RegExp(`Turn ${currentTurn} advanced`)).waitFor();};
    assert.equal(await page.locator(`[data-choice="quest:${journey.reportQuest}"]`).count(),0);
@@ -43,6 +45,7 @@ export async function verifyMainTurnBrowser({browser,url,publicKey,admin,sql}){
    const archivePresent=await page.locator('#peoplePresent').innerText();assert.ok(!archivePresent.includes('Iona'));
    let won=false;for(let round=0;round<16;round++){await choose(`attack:${journey.absent}`);if(await page.locator(`[data-choice="quest:${journey.quest}"]`).count()){won=true;break;}}
    assert.ok(won);await choose(`quest:${journey.quest}`);await choose(`travel:${journey.homebound}`);await choose(`quest:${journey.reportQuest}`);
+   await page.waitForFunction(()=>document.querySelector('#questFocus')?.innerText.includes('All current quests are complete.'));
    const xp=await admin.from('character_stats').select('experience').eq('entity_id',journey.pc).single();assert.equal(xp.error,null);assert.equal(xp.data.experience,50);
    const completed=await admin.from('campaign_quests').select('status').eq('campaign_id',journey.campaign);assert.ok(completed.data.every(q=>q.status==='COMPLETED'));
    await page.reload();await page.locator(`#campaigns [data-id="${journey.campaign}"]`).click();await page.locator(`[data-choice="travel:${journey.lockedRoute}"]`).waitFor();

@@ -9,7 +9,6 @@ const worlds={
     accent:'#ff9b61',
     premise:'The final gate is closing. Someone outside knows your name—and carries proof that the city was built on a lie.',
     danger:'Decide who crosses before the Ashen Gate seals forever.',
-    atmosphere:'Ash falls beyond the wall',
     characters:[
       ['Captain Ilyan Rook','Severe commander buying time for an evacuation',19],
       ['Sable Vey','Your returned sister, carrying forbidden proof',41],
@@ -24,7 +23,6 @@ const worlds={
     accent:'#5ff4ff',
     premise:'A train arrives seven years late. Every passenger remembers a future that has not happened—including yours.',
     danger:'Escape Platform Nine and authenticate the assassination footage.',
-    atmosphere:'Rain strikes Platform Nine',
     characters:[
       ['Inspector Orin Kade','Controlled pursuer whose daughter is on the train',28],
       ['Nia-7','Synthetic passenger carrying seven lost memories',50],
@@ -38,7 +36,6 @@ const worlds={
     accent:'#63e2c6',
     premise:'Your missing expedition broadcasts one final message from beneath an ocean that should not exist.',
     danger:'Reach the drowned observatory before demolition.',
-    atmosphere:'The deep answers in your voice',
     characters:[
       ['Commander Voss','Containment leader guarding your erased order',24],
       ['Tala Quill','Field biologist who may be an ocean-made copy',50],
@@ -268,10 +265,8 @@ function applyWorld(worldId){
   document.body.dataset.phase=state.day_phase||state.environment?.phase||'DAY';
   document.body.dataset.weather=state.environment?.weather||'CLEAR';
   document.body.dataset.visibility=state.environment?.visibility||'CLEAR';
-  const atmosphere=document.querySelector('#sceneAtmosphere');
   const location=document.querySelector('#sceneLocation');
-  if(atmosphere)atmosphere.textContent=data?.atmosphere||'The world is listening';
-  if(location)location.textContent=state.location||data?.genre.split(' · ')[0]||'Persistent world';
+  if(location)location.textContent=state.location||'Location unknown';
   if(previous!==worldId&&soundButton.getAttribute('aria-pressed')==='true'){
     rebuildAmbient();
     schedulePhrase();
@@ -375,48 +370,27 @@ enterWorld?.addEventListener('click',()=>{
   },delay);
 });
 
-function characterIdentity(name,details=[]){
+function characterIdentity(name){
   let hash=2166136261;
   for(const char of name)hash=Math.imul(hash^char.charCodeAt(0),16777619);
-  const objective=(details[0]||'').toLowerCase();
-  const roles=[
-    [/guard|protect|patrol|captain|commander/,'Sentinel','◆'],
-    [/archive|record|research|investigate|scholar/,'Keeper','✦'],
-    [/trade|merchant|deal|smuggl/,'Broker','◈'],
-    [/heal|rescue|assist|hope/,'Ally','✚'],
-    [/hunt|confront|attack|revenge/,'Threat','▲'],
-    [/spy|watch|observe|secret/,'Watcher','◉']
-  ];
-  const match=roles.find(([pattern])=>pattern.test(objective+name.toLowerCase()));
-  const visual=window.gameCharacterVisual?.(name,details[0]||'',match?.[1]||'NPC');
-  return{hue:visual?.hue??Math.abs(hash)%360,role:match?.[1]||'Unknown',initials:visual?.initials||name.slice(0,2).toUpperCase(),portrait:window.gameCharacterPortrait?.(name),variant:Math.abs(hash)%4};
+  const visual=window.gameCharacterVisual?.(name,'','NPC');
+  return{hue:visual?.hue??Math.abs(hash)%360,initials:visual?.initials||name.slice(0,2).toUpperCase(),portrait:window.gameCharacterPortrait?.(name),variant:Math.abs(hash)%4};
 }
 
 function updatePeoplePresent(){
   const target=document.querySelector('#peoplePresent');
   const source=document.querySelector('#npcs');
   if(!target||!source)return;
-  const candidates=[...source.querySelectorAll('.chip')].map(sourceCard=>{
-    const name=sourceCard.querySelector('b')?.textContent?.trim()||'Unknown';
-    const mood=sourceCard.querySelector('.pill')?.textContent?.trim()||'watchful';
-    const details=[...sourceCard.querySelectorAll('.muted')].map(node=>node.textContent.trim()).filter(Boolean);
-    const normalized=name.toLowerCase().replace(/[^a-z0-9 ]/g,'').replace(/\s+/g,' ').trim();
-    const score=(mood.toLowerCase()==='neutral'?0:100)+name.length+(details[1]?.length||0);
-    return{name,mood,details,normalized,score};
-  });
-  const characters=[];
-  for(const candidate of candidates){
-    const index=characters.findIndex(item=>item.normalized===candidate.normalized||item.normalized.startsWith(candidate.normalized+' ')||candidate.normalized.startsWith(item.normalized+' '));
-    if(index<0)characters.push(candidate);
-    else if(candidate.score>characters[index].score)characters[index]=candidate;
-  }
-  const visible=characters.slice(0,4);
+  const visible=[...source.querySelectorAll('.chip')].map(sourceCard=>({
+    name:sourceCard.querySelector('b')?.textContent?.trim()||'Unnamed character',
+    details:[...sourceCard.querySelectorAll('.muted')].map(node=>node.textContent.trim())
+  }));
   if(!visible.length){
     target.innerHTML='<div class="presence-empty">No characters are confirmed present.</div>';
     return;
   }
-  target.replaceChildren(...visible.map(({name,mood,details})=>{
-    const identity=characterIdentity(name,details);
+  target.replaceChildren(...visible.map(({name,details})=>{
+    const identity=characterIdentity(name);
     const item=document.createElement('div');
     item.className=`presence-card presence-variant-${identity.variant}`;
     item.style.setProperty('--person-hue',identity.hue);
@@ -434,21 +408,15 @@ function updatePeoplePresent(){
     const headline=document.createElement('div');
     headline.className='presence-headline';
     const strong=document.createElement('b');
-    const role=document.createElement('span');
-    const moodLine=document.createElement('div');
     const objective=document.createElement('div');
     const detail=document.createElement('div');
     strong.textContent=name;
-    role.className='presence-role';
-    role.textContent=identity.role;
-    headline.append(strong,role);
-    moodLine.className='presence-mood';
-    moodLine.textContent=mood;
+    headline.append(strong);
     objective.className='presence-objective';
-    objective.textContent=details[0]||'Watching what you choose.';
+    objective.textContent=details[0]||'';objective.hidden=!objective.textContent;
     detail.className='presence-detail';
-    detail.textContent=details[1]||'No shared history yet.';
-    copy.append(headline,moodLine,objective,detail);
+    detail.textContent=details[1]||'No recorded history.';
+    copy.append(headline,objective,detail);
     item.append(avatar,copy);
     return item;
   }));

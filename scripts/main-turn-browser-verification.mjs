@@ -1,3 +1,4 @@
+import {mainProgressionFixture}from'./main-progression-fixture.mjs';
 /** The actual main app, bundled only to replace its CDN SDK with the pinned package. */
 import assert from'node:assert/strict';import{createServer}from'node:http';import{readFile}from'node:fs/promises';import path from'node:path';import{fileURLToPath}from'node:url';import{build}from'esbuild';import{mainTurnFixture}from'./main-turn-fixture.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url));
@@ -31,6 +32,25 @@ export async function verifyMainTurnBrowser({browser,url,publicKey,admin,sql}){
    await page.getByText(/Turn 2 advanced/).waitFor();const stored=await admin.from('inventory_items').select('quantity').eq('id',f.item).single();assert.equal(stored.data.quantity,7);
    const turns=await admin.from('game_turns').select('id').eq('campaign_id',f.campaign).eq('turn_no',2);assert.equal(turns.data.length,2);assert.ok(!(await page.locator('#transcript').innerText()).includes('aid:'));
    await page.waitForFunction(()=>document.querySelector('#quickChoices [data-choice="rest"]'));
+   const journey=mainProgressionFixture(owner);sql(journey.sql);
+   const jp=await admin.rpc('main_turn_migration_plan',{p_campaign:journey.campaign,p_actor:owner});assert.equal(jp.error,null);
+   const je=await admin.rpc('main_turn_enroll',{p_campaign:journey.campaign,p_actor:owner,p_expected_fingerprint:jp.data.fingerprint});assert.equal(je.error,null);
+   await page.reload();await page.locator(`#campaigns [data-id="${journey.campaign}"]`).click();
+   await page.locator(`[data-choice="travel:${journey.outbound}"]`).waitFor();
+   assert.match(await page.locator('#questFocus').innerText(),/Clear the archive passage/);
+   let currentTurn=1;
+   const choose=async action=>{await page.locator(`[data-choice="${action}"]`).click();currentTurn++;await page.getByText(new RegExp(`Turn ${currentTurn} advanced`)).waitFor();};
+   assert.equal(await page.locator(`[data-choice="quest:${journey.reportQuest}"]`).count(),0);
+   await choose(`travel:${journey.outbound}`);await page.waitForFunction(()=>document.querySelector('#peoplePresent')?.innerText.includes('Vale'));
+   const archivePresent=await page.locator('#peoplePresent').innerText();assert.ok(!archivePresent.includes('Iona'));
+   let won=false;for(let round=0;round<16;round++){await choose(`attack:${journey.absent}`);if(await page.locator(`[data-choice="quest:${journey.quest}"]`).count()){won=true;break;}}
+   assert.ok(won);await choose(`quest:${journey.quest}`);await choose(`travel:${journey.homebound}`);await choose(`quest:${journey.reportQuest}`);
+   await page.waitForFunction(()=>document.querySelector('#questFocus')?.innerText.includes('All current quests are complete.'));
+   const xp=await admin.from('character_stats').select('experience').eq('entity_id',journey.pc).single();assert.equal(xp.error,null);assert.equal(xp.data.experience,50);
+   const completed=await admin.from('campaign_quests').select('status').eq('campaign_id',journey.campaign);assert.ok(completed.data.every(q=>q.status==='COMPLETED'));
+   await page.reload();await page.locator(`#campaigns [data-id="${journey.campaign}"]`).click();await page.locator(`[data-choice="travel:${journey.lockedRoute}"]`).waitFor();
+   assert.ok(!(await page.locator('#transcript').innerText()).includes('attack:'));
+   console.log(`PASS main progression ${width}px: route → duel → quest reward → return → dependent reward → reload and unlocked route`);
    assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
    console.log(`PASS main app ${width}px: migrated campaign, local witnesses, true equipment, lost response → reload → exact committed retry`);
   }finally{await context.close();}

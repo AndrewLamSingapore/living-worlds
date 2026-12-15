@@ -31,7 +31,7 @@ export async function verifyMainTurnPostgres({sql,parallelSql,rejects,owner,outs
  assert.equal(exec(auth+`select count(*) from public.inventory_items where campaign_id='${c}';`).split('\n').at(-1),'2');
  assert.equal(exec(auth+`with changed as(update public.inventory_items set quantity=999 where id='${f.item}' returning id)select count(*) from changed;`).split('\n').at(-1),'0');
  assert.equal(exec(auth+`with changed as(update public.campaigns set world_state='{}' where id='${c}' returning id)select count(*) from changed;`).split('\n').at(-1),'0');
- rejects(database,service(`insert into public.game_turns(session_id,campaign_id,turn_no,speaker,content,metadata) values('${f.session}','${c}',2,'PLAYER','fake help',jsonb_build_object('user_id','${owner}'));`),/uncommitted_main_turn/);
+ rejects(database,service(`insert into public.game_turns(session_id,campaign_id,turn_no,speaker,content,metadata) values('${f.session}','${c}',3,'PLAYER','fake help',jsonb_build_object('user_id','${owner}'));`),/uncommitted_main_turn/);
  let turn=2;const action=a=>JSON.parse(exec(commit(a,turn++)));
  action(`promise:${f.target}:${f.item}`);action(`break:${f.target}`);action(`promise:${f.target}:${f.item}`);action(`deliver:${f.target}`);action(`help:${f.target}`);
  assert.equal(exec(`select count(*) from private.main_turn_outcomes where campaign_id='${c}' and effect_before is not null and effect_after is not null;`),'6');

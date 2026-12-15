@@ -8,9 +8,9 @@
 
 ## First-time visitor
 
-Living Worlds explores interactive storytelling in which a player's choices affect game state. Start with browser tabletop practice to understand the rules and the difference between device-local and hosted play.
+Living Worlds is an interactive role-playing game prototype. Choose an action in browser tabletop practice and see the rules update the game state; repeat with a different choice to explore another outcome. Practice can run locally on your device without an account or model call.
 
-[Open Living Worlds](https://living-worlds-andrew-lam-singapore.vercel.app/) · [Try tabletop practice](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice) · [Fresh installation](docs/FRESH_INSTALL.md)
+[**Play tabletop practice**](https://living-worlds-andrew-lam-singapore.vercel.app/tabletop/practice) · [Open Living Worlds](https://living-worlds-andrew-lam-singapore.vercel.app/) · [Fresh installation](docs/FRESH_INSTALL.md)
 
 **What is established:** This is a prototype; device-local practice is distinct from server-authoritative campaigns, commercial adoption and validated outcomes.
 

@@ -1,0 +1,41 @@
+import { createNarrativeClient } from '../src/narrative/client.js';
+export async function startNarrativePlay(doc, dependencies) {
+  const game=createNarrativeClient(dependencies), status=doc.getElementById('status');
+  const buttons=['start','refresh','retry'].map(id=>doc.getElementById(id));
+  let working=false;
+  const messages={not_authenticated:'This private tester account is unavailable or expired. Your saved progress has not been changed.',
+    narrative_forbidden:'This account cannot play this campaign.',network_uncertain:'The connection is uncertain. Retry the pending action before choosing another.',
+    narrative_stale_revision:'Another request advanced the adventure. The latest saved state has been loaded.',
+    pending_request_needs_resolution:'Retry the pending action before making another choice.'};
+  function render() {
+    const view=game.view;
+    buttons[0].hidden=!!view;buttons[0].disabled=working;
+    buttons[1].disabled=working||!view;buttons[2].hidden=!game.pending();buttons[2].disabled=working;
+    if(!view)return;
+    doc.getElementById('goal').textContent=view.goal;
+    doc.getElementById('story').textContent=view.narrative;
+    doc.getElementById('progress').textContent=`Attempt ${view.attempt} · Turn ${view.turn} of 12 · ${view.supplies} supplies · ${view.status==='won'?'Seal restored':view.status==='lost'?'Time ran out':view.location.replaceAll('_',' ')}`;
+    const choices=view.choices.map(choice=>{const button=doc.createElement('button');button.textContent=choice.label;button.dataset.choice=choice.id;
+      button.disabled=working||!!game.pending();button.addEventListener('click',()=>run(()=>game.act(choice.id),'Choice saved.'));return button;});
+    doc.getElementById('choices').replaceChildren(...choices);
+    const cards=view.characters.map(character=>{
+      const card=doc.createElement('article'),heading=doc.createElement('h3'),relation=doc.createElement('p'),memory=doc.createElement('p');
+      heading.textContent=character.name;relation.textContent=`Trust ${character.trust>0?'+':''}${character.trust} · ${character.region===view.location?'Here':'Elsewhere'}`;
+      memory.textContent=character.memories.at(-1)?.text||'No witnessed action saved yet.';
+      card.append(heading,relation,memory);return card;
+    });
+    doc.getElementById('memories').replaceChildren(...cards);
+    doc.getElementById('promise').textContent=view.promise?`Promise: one defence supply · ${view.promise.status.toLowerCase()}`:'No outstanding promise.';
+  }
+  async function run(task,message) {
+    if(working)return;working=true;render();status.textContent='Saving your choice…';
+    try{await task();status.textContent=message;}catch(error){status.textContent=messages[error.code]||'The action was not saved. Refresh or retry the pending action.';}
+    finally{working=false;render();}
+  }
+  buttons[0].addEventListener('click',()=>run(()=>game.start(),'Adventure started.'));
+  buttons[1].addEventListener('click',()=>run(()=>game.refresh(),'Saved adventure loaded.'));
+  buttons[2].addEventListener('click',()=>run(()=>game.retry(),'Pending action recovered.'));
+  try{await game.connect();status.textContent=game.view?'Saved adventure loaded.':'Choose Start adventure to begin.';render();}
+  catch(error){status.textContent=messages[error.code]||'The private adventure could not connect. Reload to try again.';buttons[0].disabled=true;}
+  return game;
+}

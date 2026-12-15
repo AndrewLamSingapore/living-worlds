@@ -1,3 +1,4 @@
+import { readBoundedBody, RequestBodyError } from './request-body.js';
 /**
  * Living Worlds Tabletop Mode P3: request validation and authoritative RPC
  * orchestration. Pure Node/Deno ESM for testable replay and error behaviour.
@@ -125,33 +126,6 @@ export async function executeTabletopRequest(body, actorId, rpc) {
   return committed;
 }
 
-// Limit actual UTF-8 bytes, not the decoded character count or a claimed header.
-const MAX_REQUEST_BYTES = 8192;
-async function readBoundedBody(request) {
-  if (!request.body) return '';
-  const reader = request.body.getReader();
-  const decoder = new TextDecoder('utf-8', { fatal: true });
-  let bytes = 0, text = '', complete = false;
-  try {
-    for (;;) {
-      const { value, done } = await reader.read();
-      if (done) {
-        complete = true;
-        return text + decoder.decode();
-      }
-      bytes += value.byteLength;
-      if (bytes > MAX_REQUEST_BYTES) error('payload_too_large', 413);
-      text += decoder.decode(value, { stream: true });
-    }
-  } catch (cause) {
-    if (cause instanceof TabletopServiceError) throw cause;
-    error('invalid_json', 400);
-  } finally {
-    if (!complete) void reader.cancel().catch(() => {});
-    reader.releaseLock();
-  }
-}
-
 /** Injectable HTTP boundary; create the Supabase clients only in the Edge entry. */
 export function createTabletopHttpHandler({ authenticate, rpc, allowedOrigin }) {
   if (typeof authenticate !== 'function' || typeof rpc !== 'function') throw new TypeError('server dependencies required');
@@ -180,7 +154,7 @@ export function createTabletopHttpHandler({ authenticate, rpc, allowedOrigin }) 
       const data = await executeTabletopRequest(body, userId, rpc);
       return reply(data);
     } catch (cause) {
-      if (cause instanceof TabletopServiceError) return reply({ error: cause.code }, cause.status);
+      if (cause instanceof TabletopServiceError || cause instanceof RequestBodyError) return reply({ error: cause.code }, cause.status);
       return reply({ error: 'tabletop_backend_unavailable' }, 503);
     }
   };

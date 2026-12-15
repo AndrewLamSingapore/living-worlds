@@ -1,3 +1,4 @@
+import {verifyNarrativePostgres,verifyNarrativeRestore} from './narrative-postgres-verification.mjs';
 import {verifyAshenJournal,verifyAshenJournalRestore} from './ashen-journal-postgres.mjs';
 /** Disposable PostgreSQL/pgvector replay. Never accepts a database URL or credentials. */
 import assert from 'node:assert/strict';
@@ -461,6 +462,7 @@ try {
   assert.equal(sql('ambiguous', "select count(*) from information_schema.columns where table_schema='public' and table_name='campaign_entities' and column_name='entity_type';"), '1');
   pass('ambiguous legacy/canonical schema fails atomically without guessing');
 
+  const narrativeFixture = await verifyNarrativePostgres({sql,parallelSql,rejects,owner,outsider,pass});
   const saved = fingerprint('candidate');
   const fullSaved = commissioning ? fullFingerprint('candidate') : null;
   const dump = execFileSync('docker', ['exec', container, 'pg_dump', '-U', 'postgres', '-d', 'candidate', '-Fc'], { encoding: 'buffer', maxBuffer: 32 * 1024 * 1024, timeout: 45000, stdio: ['pipe', 'pipe', 'pipe'] });
@@ -475,6 +477,8 @@ try {
   assert.equal(sql('recovered', `select to_jsonb(j)::text from public.cinematic_jobs j where id='${historicalJob}';`), historyBefore);
   pass('retired cinematic client permissions and untouched historical record survive restore');
   verifyTabletopPostgresRestore({ sql, database: 'recovered', fixture: tabletopFixture });
+  verifyNarrativeRestore({sql,fixture:narrativeFixture});
+  pass('committed narrative source, transcript, memories, promises and replay survive independent restore');
   verifyCharacterMemoryRestore({ sql, database: 'recovered', fixture: characterFixture });
   assert.deepEqual(JSON.parse(sql('recovered',canonicalSnapshotQuery)),canonicalAfter);
   pass('canonical turn and witness source survive independent restore exactly');

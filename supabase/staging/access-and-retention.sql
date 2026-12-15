@@ -15,7 +15,7 @@ create function public.tabletop_staging_actor_allowed(p_actor uuid) returns bool
 $$;
 revoke all on function public.tabletop_staging_actor_allowed(uuid) from public,anon,authenticated;
 grant execute on function public.tabletop_staging_actor_allowed(uuid) to service_role;
--- Delete ONLY expired staged tabletop campaigns belonging to enrolled disposable
+-- Delete ONLY expired staged game campaigns belonging to enrolled disposable
 -- identities. Remove expired anonymous test identities only when no owned campaigns remain.
 create function private.purge_tabletop_staging() returns integer language plpgsql
  security invoker set search_path='' as $$
@@ -24,7 +24,9 @@ begin
  delete from public.campaigns c using private.tabletop_staging_access a
  where c.owner_id=a.user_id and a.expires_at<=now()
  and (c.world_state->>'tabletop_mode'='ashen-gate-broken-seal'
- or exists(select 1 from public.tabletop_sessions t where t.campaign_id=c.id));
+ or exists(select 1 from public.tabletop_sessions t where t.campaign_id=c.id)
+ or c.world_state->>'narrative_mode'='ashen-gate-memory-v1'
+ or exists(select 1 from public.narrative_sessions n where n.campaign_id=c.id));
  get diagnostics removed=row_count;
  delete from auth.users u using private.tabletop_staging_access a
  where u.id=a.user_id and a.expires_at<=now() and u.is_anonymous=true

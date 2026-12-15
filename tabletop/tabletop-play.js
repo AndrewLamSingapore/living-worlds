@@ -96,6 +96,12 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
     ? 'Staging only. Progress is saved remotely after the server commits it. Not a public release.'
     : 'Local-only gameplay fixture. Not a public release. Browser reload retains the session while this server process runs.';
 
+  if (staging) {
+    const narrativeLink = doc.createElement('a');
+    narrativeLink.href = '/narrative?play=staging';
+    narrativeLink.textContent = 'Play the narrative memory adventure';
+    doc.querySelector('.tabletop-footer p:last-child').append(' ', narrativeLink);
+  }
   const controls = el(doc, 'stageTabs');
   const practiceHint = practice ? doc.createElement('p') : null;
   if (practiceHint) {

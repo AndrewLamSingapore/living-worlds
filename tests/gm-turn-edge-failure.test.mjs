@@ -14,7 +14,7 @@ const helperUrl = 'data:text/javascript,' + encodeURIComponent(helperSource);
 const helpers = await import(helperUrl);
 
 const matchingEnvelope = {tenant_id:'campaign-1', actor_id:'fixture-user', action:'gm.turn', idempotency_key:'gm:request-1', parameters:{action:'Investigate'}};
-function edgeHarness(reservationError, priorResult = null, priorEnvelope = matchingEnvelope, replayError = null, narrativeLookup = {data:null,error:null}, choices = []) {
+function edgeHarness(reservationError, priorResult = null, priorEnvelope = matchingEnvelope, replayError = null, narrativeLookup = {data:null,error:null}, choices = [], receiptAppearsAfterReservation = false) {
   const calls = [];
   let handler;
   const chain = (terminal, label) => ({
@@ -48,7 +48,7 @@ function edgeHarness(reservationError, priorResult = null, priorEnvelope = match
         },
         select() {
           calls.push('audit.select');
-          return chain(Promise.resolve({ data: priorResult ? { decision_record: { result: priorResult }, envelope: priorEnvelope } : null, error: replayError }),
+          return chain(Promise.resolve({ data: priorResult && (!receiptAppearsAfterReservation || calls.includes('audit.insert')) ? { decision_record: { result: priorResult }, envelope: priorEnvelope } : null, error: replayError }),
                        'audit.replay');
         },
       };
@@ -173,4 +173,16 @@ test('changed-choice replay still rejects a receipt belonging to another actor',
  const {handler,calls}=edgeHarness({code:'23505'},{turn:3}, {...matchingEnvelope,actor_id:'another-user'},null,{data:null,error:null},['Follow the new trail']);
  const response=await invoke(handler);assert.equal(response.status,409);assert.equal((await response.json()).error,'turn_replay_conflict');
  assert.ok(!calls.includes('audit.insert'));
+});
+
+test('completed replay precedes reservation even when the old choice is still offered',async()=>{
+ const prior={turn:3,gm:'Committed result'};const {handler,calls}=edgeHarness({code:'40001'},prior,matchingEnvelope,null,{data:null,error:null},['Investigate']);
+ const response=await invoke(handler);assert.equal(response.status,200);assert.equal((await response.json()).replayed,true);assert.ok(!calls.includes('audit.insert'));
+});
+test('a receipt committed during the reservation race is replayed after a stale guard',async()=>{
+ const prior={turn:3,gm:'Concurrent committed result'};const {handler,calls}=edgeHarness({code:'40001'},prior,matchingEnvelope,null,{data:null,error:null},[],true);
+ const response=await invoke(handler);assert.equal(response.status,200);assert.deepEqual(await response.json(),{...prior,replayed:true});assert.equal(calls.filter(c=>c==='audit.insert').length,1);assert.ok(!calls.some(c=>c.startsWith('admin.rpc:')));
+});
+test('a stale guard with no receipt remains a conflict without claiming a turn',async()=>{
+ const {handler,calls}=edgeHarness({code:'40001'});const response=await invoke(handler);assert.equal(response.status,409);assert.equal((await response.json()).error,'stale_beat');assert.ok(!calls.some(c=>c.startsWith('admin.rpc:')));
 });

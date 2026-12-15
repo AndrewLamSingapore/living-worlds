@@ -1,3 +1,4 @@
+import {readBoundedBody,RequestBodyError} from '../supabase/functions/_shared/request-body.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -15,7 +16,7 @@ function fixture({failPersistence=false,delayWrites=false}={}){
  const userDb={auth:{getUser:async()=>({data:{user:{id:'user'}}})},rpc:async()=>({data:'OWNER'}),from:t=>query(t,false)};
  const admin={rpc:async()=>({data:1,error:null}),from:t=>query(t,true)};
  const model={narrative:'The gate opens and a witness steps forward.',choices:['Follow the new trail','Question the witness','Protect the open gate'],quest:null,faction_updates:[],npc_updates:[]};
- const sandbox={...integrity,consumeEvents,encodeEvent,Response,Request,ReadableStream,TextEncoder,AbortSignal,crypto,console,
+ const sandbox={readBoundedBody,RequestBodyError,...integrity,consumeEvents,encodeEvent,Response,Request,ReadableStream,TextEncoder,AbortSignal,crypto,console,
   Deno:{env:{get:n=>n==='SUPABASE_SERVICE_ROLE_KEY'?'service':'fixture'},serve:fn=>{handler=fn;}},
   createClient:(_url,key)=>key==='service'?admin:userDb,
   fetch:async(_url,options)=>options.headers.Accept==='text/event-stream'?new Response(new ReadableStream({start(c){c.enqueue(new TextEncoder().encode(encodeEvent('narrative',{text:'The gate opens',provisional:true})+encodeEvent('result',model)));c.close();}}),{headers:{'content-type':'text/event-stream'}}):Response.json(model)};

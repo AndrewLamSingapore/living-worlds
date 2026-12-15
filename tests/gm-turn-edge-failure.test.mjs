@@ -1,3 +1,4 @@
+import {readBoundedBody,RequestBodyError} from '../supabase/functions/_shared/request-body.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -58,7 +59,7 @@ function edgeHarness(reservationError, priorResult = null, priorEnvelope = match
     },
   };
   const stripped = stripTypeScriptTypes(source.replace(/^import .*;\r?\n/gm, ''));
-  const sandbox = {
+  const sandbox = {readBoundedBody,RequestBodyError,
     Deno: {
       env: { get(name) { return ({ SUPABASE_URL: 'https://fixture.invalid',
                                 SUPABASE_ANON_KEY: 'fixture-anon',

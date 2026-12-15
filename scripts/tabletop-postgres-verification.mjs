@@ -77,6 +77,20 @@ export async function verifyTabletopPostgres({ database, owner, outsider, campai
   assert.deepEqual(JSON.parse(exec(commitCall(first.session_id, requests[winningIndex].id, 0,
     'MOVE', requests[winningIndex].next))), winner, 'same request UUID yields earlier receipt after lock');
   assert.equal(exec(service(`select count(*) from public.tabletop_events where session_id=${LITERAL(first.session_id)};`)), '2');
+  const characterSnapshot = exec(service(`select jsonb_build_object(
+    'outcomes',(select jsonb_agg(to_jsonb(o) order by revision) from private.tabletop_character_outcomes o where session_id=${LITERAL(first.session_id)}),
+    'memory',(select jsonb_agg(to_jsonb(m)-'embedding' order by id) from public.npc_memory m where campaign_id=${LITERAL(campaign)} and metadata->>'origin'='committed_tabletop_v1'))`));
+  assert.equal(JSON.parse(characterSnapshot).outcomes.length, 2);
+  assert.equal(JSON.parse(characterSnapshot).memory.length, 1);
+  // Presence is historical: changing current status cannot rewrite an old receipt.
+  const witness = winner.characters.find(c => c.region === winner.state.location);
+  exec(service(`update public.npcs set status='MISSING' where id=${LITERAL(witness.id)};`));
+  assert.deepEqual(JSON.parse(exec(commitCall(first.session_id, requests[winningIndex].id, 0, 'MOVE', requests[winningIndex].next))), winner);
+  exec(service(`update public.npcs set status='ACTIVE' where id=${LITERAL(witness.id)};`));
+  // Membership revocation blocks even receipt replays. Restore only this synthetic role.
+  exec(service(`update public.campaign_members set status='LEFT' where campaign_id=${LITERAL(campaign)} and user_id=${LITERAL(owner)};`));
+  rejects(database, commitCall(first.session_id, requests[winningIndex].id, 0, 'MOVE', requests[winningIndex].next), /tabletop_not_found/);
+  exec(service(`update public.campaign_members set status='ACTIVE' where campaign_id=${LITERAL(campaign)} and user_id=${LITERAL(owner)};`));
   pass('tabletop atomic concurrent writes and duplicate receipt', 'exactly one concurrent success at revision 1');
 
   // Original server rules calculate every subsequent state; PostgreSQL persists
@@ -100,7 +114,8 @@ export async function verifyTabletopPostgres({ database, owner, outsider, campai
   const publicPayloads = exec(service(`select jsonb_agg(public_payload order by revision) from public.tabletop_events where session_id=${LITERAL(first.session_id)};`));
   assert.doesNotMatch(publicPayloads, /"deck"|"hand"|"discard"|"card_id"/);
   pass('tabletop real PostgreSQL save, loss/restart and event privacy', '6 receipts/events and monotonic revision 5');
-  return { sessionId: first.session_id, revision: current.revision, owner, spectator: spectatorId };
+  const characters = JSON.parse(exec(service(`select jsonb_agg(to_jsonb(o) order by revision) from private.tabletop_character_outcomes o where session_id=${LITERAL(first.session_id)};`)));
+  return { sessionId: first.session_id, revision: current.revision, owner, spectator: spectatorId, characters };
 }
 
 export function verifyTabletopPostgresRestore({ sql, database, fixture }) {
@@ -110,6 +125,7 @@ export function verifyTabletopPostgresRestore({ sql, database, fixture }) {
   assert.equal(service(`select revision from public.tabletop_sessions where id=${id};`), String(fixture.revision));
   assert.equal(service(`select count(*) from private.tabletop_receipts where session_id=${id};`), '6');
   assert.equal(service(`select count(*) from public.tabletop_events where session_id=${id};`), '6');
+  assert.deepEqual(JSON.parse(service(`select jsonb_agg(to_jsonb(o) order by revision) from private.tabletop_character_outcomes o where session_id=${id};`)), fixture.characters, 'committed sources, witnesses and exact character views restore');
   const state = JSON.parse(service(`select state from private.tabletop_player_state where session_id=${id};`));
   assert.equal(state.revision, fixture.revision);
   assert.equal(state.status, 'active');

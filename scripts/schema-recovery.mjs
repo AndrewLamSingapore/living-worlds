@@ -57,7 +57,7 @@ function cliUp(database, workdir) {
   }
 }
 function fullFingerprint(database) {
-  const tables = JSON.parse(sql(database, "select json_agg(format('%I.%I',schemaname,tablename) order by schemaname,tablename) from pg_tables where schemaname in ('public','auth','supabase_migrations');"));
+  const tables = JSON.parse(sql(database, "select json_agg(format('%I.%I',schemaname,tablename) order by schemaname,tablename) from pg_tables where schemaname in ('public','auth','private','supabase_migrations');"));
   const rows = tables.map(table => [table, sql(database, `select count(*)||':'||coalesce(md5(jsonb_agg(to_jsonb(t) order by to_jsonb(t)::text)::text),'empty') from ${table} t;`)]);
   const schema = docker(['exec', container, 'pg_dump', '-U', 'postgres', '-d', database, '--schema-only', '--no-owner']).replace(/^\\(?:un)?restrict .*$/gm, '');
   return JSON.stringify({ rows, schema: createHash('sha256').update(schema).digest('hex') });

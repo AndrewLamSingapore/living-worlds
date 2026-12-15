@@ -182,7 +182,7 @@ test('recovered older receipt never rolls back a newer confirmed snapshot', asyn
       loseReply = false;
       throw Object.assign(new Error('network_uncertain'), { code:'network_uncertain' });
     }
-    return reply;
+    return { ...reply, characters: [{ name: `Memory at revision ${reply.revision}` }] };
   };
   const first = createLocalTabletopController({transport,storage:store,idFactory:randomUUID,campaignId:LOCAL_CAMPAIGN_ID});
   const started = await first.start();
@@ -193,6 +193,8 @@ test('recovered older receipt never rolls back a newer confirmed snapshot', asyn
   const recovered = await first.resolvePending();
   assert.equal(recovered.revision,2);
   assert.deepEqual(first.state,newer.state);
+  assert.deepEqual(first.characters,newer.characters);
+  assert.deepEqual(recovered.characters,newer.characters);
   assert.deepEqual(recovered.state,newer.state);
   assert.equal(first.pending(),null);
   assert.equal(backend.statistics().events,3);

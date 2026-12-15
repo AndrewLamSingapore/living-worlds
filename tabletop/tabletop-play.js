@@ -68,7 +68,7 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
   doc.querySelector('.release-note p').textContent = practice
     ? saveOnDevice ? 'Progress saves in this browser. Use one tab. Clearing browser data removes your save. The journal holds up to 256 actions.' : 'Free browser practice. No sign-in needed. Reloading resets this adventure.'
     : staging
-    ? 'This unreleased mode uses real guest authentication and staging-only saved games. It must run against a separate commissioned Supabase project. No production data or accounts are involved.'
+    ? 'Private playtest. Progress and witnessed character memories save after each committed action. Test campaigns expire after seven days.'
     : 'This is a localhost-only development game. Actions run through the original server-side rules and are stored in the local server process. No real account, Supabase project, production session or cloud database is involved. Restarting the server resets progress.';
   doc.querySelector('.chapter-nav-title .eyebrow').textContent = practice ? 'YOUR NEXT STEP' : 'ADVENTURE COMMANDS';
   doc.querySelector('.chapter-nav-title small').textContent = practice ? practiceNextStep(controller.state) : 'Every action waits for a committed server response.';
@@ -118,6 +118,15 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
   doc.querySelector('.hand-panel').append(playButton);
   playButton.classList.add('local-play-card');
 
+  const characterPanel = staging ? doc.createElement('section') : null;
+  if (characterPanel) {
+    characterPanel.className = 'release-note';
+    characterPanel.id = 'character-memory';
+    characterPanel.setAttribute('aria-label', 'Characters and saved memories');
+    characterPanel.setAttribute('aria-live', 'polite');
+    doc.querySelector('.game-grid').after(characterPanel);
+  }
+
   let selectedRegion = controller.state?.location || 'gatehouse';
   let selectedCard = null;
   let pendingUI = false;
@@ -134,6 +143,16 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
 
   function render() {
     const current = state();
+    if (characterPanel) {
+      const title = doc.createElement('h2');
+      title.textContent = 'Who remembers you';
+      const rows = (controller.characters || []).map(character => {
+        const row = doc.createElement('p');
+        row.textContent = `${character.name} · Trust ${character.trust} · ${character.memory || 'You have not met during this adventure.'}`;
+        return row;
+      });
+      characterPanel.replaceChildren(title, ...rows);
+    }
     if (practice) {
       doc.querySelector('.chapter-nav-title small').textContent = current ? practiceNextStep(current)
         : saveOnDevice ? 'Choose Start / resume locally to open your adventure on this device.' : practiceNextStep(null);

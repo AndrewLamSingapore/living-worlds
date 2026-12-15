@@ -39,6 +39,7 @@ test('future timestamped migration retains its identity; backdated and duplicate
   const record = stageFreshDatabase({ repository, output });
   assert.deepEqual(record.staged.slice(1).map(input => input.file), [
     '20261129111053_tabletop_sessions_v1.sql',
+    '20261215062751_witnessed_character_outcomes.sql',
     '20990101000000_future.sql',
   ]);
   assert.ok(existsSync(path.join(output, 'supabase', 'migrations', '20261129111053_tabletop_sessions_v1.sql')));

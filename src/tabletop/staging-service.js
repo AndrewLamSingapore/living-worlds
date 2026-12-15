@@ -146,6 +146,7 @@ export function createStagingTabletopService({ db, config, storage, idFactory, f
     act: action => requireController().act(action),
     pending: () => controller?.pending() || null,
     get state() { return controller?.state || null; },
+    get characters() { return controller?.characters || []; },
     get sessionId() { return controller?.sessionId || null; },
     get actorId() { return actorId; },
     get campaignId() { return campaignId; },

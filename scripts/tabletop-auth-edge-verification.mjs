@@ -124,6 +124,17 @@ export async function verifyP4EAuthEdge({ url, publicKey, secretKey, sql, pass =
   assert.equal(winner.revision, 1);
   assert.deepEqual((await reply(signed[0].token, attempts[winnerIndex])).data, winner);
   assert.equal((await reply(signed[0].token, snapshot)).data.revision, 1);
+  const characterMemories = checked(await owner.from('npc_memory').select('id,npc_id,metadata')
+    .eq('campaign_id', service.campaignId), 'committed character memory')
+    .filter(row => row.metadata.origin === 'committed_tabletop_v1');
+  assert.equal(characterMemories.length, 1, 'only the local character witnesses the winning move');
+  assert.equal(characterMemories[0].npc_id, winner.characters.find(c => c.region === winner.state.location).id);
+  assert.equal(sql(`select count(*) from private.tabletop_character_outcomes where session_id='${receiptStartId}'`), '2');
+  assert.equal(sql(`select count(*) from public.npc_memory where campaign_id='${service.campaignId}' and metadata->>'origin'='committed_tabletop_v1'`), '1');
+  const tamperedNpc = await owner.from('campaign_entities').update({ state: { status: 'DEAD' } })
+    .eq('id', characterMemories[0].npc_id).select('id');
+  assert.ok(tamperedNpc.error || tamperedNpc.data.length === 0, 'campaign owner cannot forge authoritative NPC status');
+  pass('PASS P4E committed local witness, atomic outcome receipt and direct witness-forgery denial');
   pass('PASS P4E real simultaneous Edge writes: one winner, one stale, exact replay');
 
   // P4C reconnect from storage must use the real PostgREST discovery and

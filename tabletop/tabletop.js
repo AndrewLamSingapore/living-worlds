@@ -6,7 +6,8 @@ import { announce, buildPreviewControls, renderSelection, renderStage } from '..
 // loopback with an explicit query parameter and a separately started local server.
 const localPlay = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) &&
   new URLSearchParams(location.search).get('play') === 'local';
-const stagingPlay = /^living-worlds-[a-z0-9]+-andrew-lam-singapore\.vercel\.app$/i.test(location.hostname) &&
+const stagingPlay = (/^living-worlds-[a-z0-9]+-andrew-lam-singapore\.vercel\.app$/i.test(location.hostname) ||
+  location.hostname === 'living-worlds-git-private-tabletop-staging-andrew-lam-singapore.vercel.app') &&
   new URLSearchParams(location.search).get('play') === 'staging';
 const practicePlay = /^\/tabletop\/practice\/?$/.test(location.pathname);
 if (practicePlay) {
@@ -25,6 +26,8 @@ if (practicePlay) {
   await startLocalPlay(document);
 } else if (stagingPlay) {
   // Requires an independent preview-only server flag and staging credentials.
+  document.querySelector('.preview-indicator').textContent = 'CONNECTING PRIVATE PLAYTEST';
+  document.querySelector('.release-note p').textContent = 'Checking your guest account and saved adventure…';
   const { startStagingPlay } = await import('./tabletop-staging.js');
   if (!await startStagingPlay(document)) {
     initializeReadOnlyPreview();

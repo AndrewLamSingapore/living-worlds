@@ -204,3 +204,9 @@ body{font-size:1rem;line-height:1.6}
 .topbar .brand-mark{background:#FFFFFF;color:#000000;box-shadow:none}
 .topbar .brand small,.topbar .preview-indicator{color:#B3B3B3}
 .topbar :focus-visible{outline:3px solid #FFFFFF;outline-offset:3px}
+
+/* Durable character views must fit independently of the horizontal status note. */
+.character-memory-panel{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;min-width:0;margin:0 0 20px;padding:17px;border:1px solid var(--gold);border-radius:12px}
+.character-memory-panel h2{grid-column:1/-1;margin:0;font:600 24px/1.2 var(--serif)}
+.character-memory-panel p{min-width:0;margin:0;overflow-wrap:anywhere;font-size:14px;line-height:1.6}
+@media(max-width:700px){.character-memory-panel{grid-template-columns:1fr;padding:12px}}

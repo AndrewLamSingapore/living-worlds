@@ -19,6 +19,7 @@ export function createLocalTabletopController({ transport, storage, idFactory, c
   const key = suffix => `${storagePrefix}:${campaignId}:${suffix}`;
   const savedId = () => storage.getItem(key('session'));
   let snapshot = null;
+  let characters = [];
   let sessionId = uuid.test(savedId() || '') ? savedId() : null;
   let busy = false;
 
@@ -37,6 +38,7 @@ export function createLocalTabletopController({ transport, storage, idFactory, c
     sessionId = reply.session_id;
     storage.setItem(key('session'), sessionId);
     snapshot = reply.state;
+    characters = Array.isArray(reply.characters) ? reply.characters : [];
     return reply;
   };
   const freshId = () => {
@@ -85,7 +87,7 @@ export function createLocalTabletopController({ transport, storage, idFactory, c
     // A recovered idempotency receipt can precede an already loaded snapshot.
     // Resolve the request without rolling the player back to older progress.
     const result = snapshot && reply.revision < snapshot.revision
-      ? { session_id: sessionId, revision: snapshot.revision, state: snapshot }
+      ? { session_id: sessionId, revision: snapshot.revision, state: snapshot, characters }
       : accept(reply);
     storage.removeItem(key('pending'));
     return result;
@@ -112,6 +114,7 @@ export function createLocalTabletopController({ transport, storage, idFactory, c
   return {
     start, refresh, act, resolvePending, pending,
     get state() { return snapshot; },
+    get characters() { return characters; },
     get sessionId() { return sessionId; },
     get busy() { return busy; },
   };

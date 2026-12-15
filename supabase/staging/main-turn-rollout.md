@@ -24,3 +24,18 @@ Apply migrations through the management API and preserve the hosted ledger's ass
 Apply `main-turn-retention-upgrade.sql` to extend the existing hourly retention job to migrated campaigns and synthetic rehearsals. Access expires after seven days. The cleanup removes expired synthetic campaigns and anonymous testers with no other owned campaigns. There is no new paid service or scheduled job.
 
 A production rollout requires passing the joined SQL/Auth/browser gates, a migration rehearsal on a copy of the intended campaign, a tested backup and separate production cutover authorization. Do not enroll live campaigns merely because source CI passes.
+
+## Staging ledger mapping
+
+| Source migration | Hosted version |
+| --- | --- |
+| 20261215112547_main_narrator_transactions.sql | 20261215112925 |
+| 20261215113440_main_turn_write_isolation.sql | 20261215113542 |
+| 20261215113725_main_turn_catalog_scene.sql | 20261215113749 |
+| 20261215113804_main_turn_member_view.sql | 20261215113903 |
+| main-turn-retention-upgrade.sql (staging setup) | 20261215120936 |
+| 20261215121247_main_turn_typed_healing.sql | 20261215121311 |
+| 20261215121630_main_turn_preserve_narrative_guard.sql | 20261215121647 |
+| 20261215121818_main_turn_readable_transcript.sql | 20261215121846 |
+
+These are separate existing ledger identities; do not relabel applied migrations.

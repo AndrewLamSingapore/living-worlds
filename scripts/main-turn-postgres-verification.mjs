@@ -34,6 +34,7 @@ export async function verifyMainTurnPostgres({sql,parallelSql,rejects,owner,outs
  rejects(database,service(`insert into public.game_turns(session_id,campaign_id,turn_no,speaker,content,metadata) values('${f.session}','${c}',3,'PLAYER','fake help',jsonb_build_object('user_id','${owner}'));`),/uncommitted_main_turn/);
  let turn=2;const action=a=>JSON.parse(exec(commit(a,turn++)));
  action(`promise:${f.target}:${f.item}`);action(`break:${f.target}`);action(`promise:${f.target}:${f.item}`);action(`deliver:${f.target}`);action(`help:${f.target}`);
+ assert.equal(exec(`select count(*) from public.npc_action_log a join public.inventory_items i on i.id=(a.outcome->>'item_id')::uuid where a.campaign_id='${c}' and a.tick_id=7 and i.owner_entity_id='${f.pc}';`),'1');
  assert.equal(exec(`select count(*) from private.main_turn_outcomes where campaign_id='${c}' and effect_before is not null and effect_after is not null;`),'6');
  const race=await Promise.allSettled([parallelSql(database,commit('rest',turn)),parallelSql(database,commit(`talk:${f.target}`,turn))]);assert.equal(race.filter(r=>r.status==='fulfilled').length,1);assert.match(String(race.find(r=>r.status==='rejected').reason),/main_turn_stale/);
  const final=snap();exec(`update public.campaign_members set status='LEFT' where campaign_id='${c}' and user_id='${owner}';`);rejects(database,command,/main_turn_forbidden/);assert.equal(snap(),final);exec(`update public.campaign_members set status='ACTIVE' where campaign_id='${c}' and user_id='${owner}';`);

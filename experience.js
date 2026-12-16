@@ -403,7 +403,10 @@ function updatePeoplePresent(){
       avatar.style.setProperty('--portrait-x',`${identity.portrait.x}%`);
       avatar.style.setProperty('--portrait-y',`${identity.portrait.y}%`);
     }
-    avatar.innerHTML=`<span class="presence-initials">${identity.initials}</span>`;
+    const initials=document.createElement('span');
+    initials.className='presence-initials';
+    initials.textContent=identity.initials;
+    avatar.append(initials);
     const copy=document.createElement('div');
     const headline=document.createElement('div');
     headline.className='presence-headline';

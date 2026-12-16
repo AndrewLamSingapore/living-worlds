@@ -36,7 +36,7 @@ async function verifyPublicContentPolicy() {
     if (target.pathname === '/api/runtime-config') return route.fulfill({status:200,json:{supabaseUrl:authOrigin,supabaseKey:'synthetic-public-test-key'}});
     let relative = target.pathname === '/' ? 'index.html' : target.pathname === '/tabletop/practice' ? 'tabletop/index.html' : target.pathname.slice(1);
     if (!/^[a-zA-Z0-9_./-]+$/.test(relative) || relative.split('/').some(x => x === '..' || x.startsWith('.')) || !contentTypes[extname(relative)]) return route.fulfill({status:404,body:'Not found'});
-    if (!(/^[a-zA-Z0-9_-]+\.(html|js|css|svg)$/.test(relative) || /^(src|tabletop|assets|supabase\/functions\/_shared)\//.test(relative))) return route.fulfill({status:404,body:'Not found'});
+    if (!(relative === 'lib/game-backend-public.js' || /^[a-zA-Z0-9_-]+\.(html|js|css|svg)$/.test(relative) || /^(src|tabletop|assets|supabase\/functions\/_shared)\//.test(relative))) return route.fulfill({status:404,body:'Not found'});
     try { return route.fulfill({status:200,headers:{...headers,'content-type':contentTypes[extname(relative)]},body:await readFile(join(root,relative))}); }
     catch { return route.fulfill({status:404,body:'Not found'}); }
   });

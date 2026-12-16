@@ -31,7 +31,7 @@ function updateSavedAdventure(campaigns) {
   if (link.hidden) return;
   const saved = campaigns.find(c => c.owner_id === user?.id && c.world_state?.narrative_mode === 'ashen-gate-memory-v1');
   link.querySelector('span').textContent = saved ? 'Continue adventure' : 'Start adventure';
-  link.href = saved ? '/narrative?play=saved' : '/narrative?play=saved&start=1';
+  link.href = saved ? '/narrative?play=saved&campaign=' + encodeURIComponent(saved.id) : '/narrative?play=saved&start=1';
 }
 window.addEventListener('pageshow', event => {
   if (event.persisted && user) void loadCampaigns();

@@ -131,6 +131,24 @@ try {
     await withFixture({ width, height: 850 }, verifyPracticeOpening);
     console.log(`PASS ${width}px practice opening: clear objective, first keyboard move, visible result and fresh reload`);
   }
+  for (const width of [320, 1360]) {
+    await withFixture({ width, height: 850 }, async ({ page, fixture }) => {
+      await page.goto(new URL('/tabletop/practice?tutorial=1', fixture.url).href);
+      const guide = page.locator('#practice-guide');
+      const action = guide.getByRole('button');
+      await guide.getByRole('button', { name: 'Begin at the Gatehouse' }).waitFor();
+      await action.focus();
+      await action.press('Enter');
+      await page.waitForFunction(() => document.querySelector('#practice-guide button').textContent.includes('Lantern Market'));
+      for (let step = 1; step <= 11; step++) {
+        assert.ok(await action.isEnabled());
+        await action.press('Enter');
+        await page.locator('#announcement').filter({ hasText: `Practice step ${step}.` }).waitFor();
+      }
+      assert.match(await guide.innerText(), /restored the Gatehouse seal/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2));
+    });
+  }
   await withFixture({ width: 1360, height: 850 }, async ({ page, fixture }) => {
     const start = page.getByRole('button', { name: 'Start adventure' });
     assert.equal(await start.isEnabled(), true);

@@ -41,7 +41,7 @@ test('the public showcase promotes only current Living Worlds imagery and honest
   assert.match(read('index.html'), /Play The Broken Seal/);
 });
 
-test('the adventure gateway offers clearly labelled disposable practice without implying saved play is live', () => {
+test('the adventure gateway leads with the saved story and keeps tabletop practice distinct', () => {
   const home = read('index.html');
   const showcase = read('product-previews.html');
   const css = read('adventure-gateway.css');
@@ -52,14 +52,14 @@ test('the adventure gateway offers clearly labelled disposable practice without 
   assert.match(home, /class="tabletop-spotlight" aria-labelledby="tabletop-spotlight-title"/);
   assert.match(home, /THE BROKEN SEAL · REGIONAL MAP/);
   assert.match(home, /FREE BROWSER PRACTICE/);
-  assert.match(home, /Reloading resets progress/);
+  assert.match(home, /Reloading resets practice/);
   assert.ok(home.indexOf('class="tabletop-spotlight"') < home.indexOf('id="story-openings"'),
     'the tabletop spotlight appears before the narrative story grid');
-  assert.ok(home.indexOf('gateway-cta gateway-cta-primary" href="/tabletop/practice"') > 0,
-    'tabletop discovery is the primary action in the hero');
+  assert.ok(home.includes('id="savedAdventure" class="gateway-cta gateway-cta-primary"'),
+    'the saved adventure is the primary action in the hero');
   assert.match(home, /href="#story-openings"/);
-  assert.match(home, /Read the opening scene, choose an action, then see the result/);
-  assert.match(home, /visit the Watchtower for a clue/);
+  assert.match(home, /characters remember what you do/);
+  assert.match(home, /play cards and move across the board/);
   assert.match(home, /Guest progress stays with this browser/);
   const connecting = home.slice(home.indexOf('id="auth"'), home.indexOf('id="dashboard"'));
   assert.match(connecting, /href="\/tabletop\/practice"/, 'practice remains reachable before guest access connects');

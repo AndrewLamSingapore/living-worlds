@@ -30,6 +30,9 @@ function updateSavedAdventure(campaigns) {
   link.hidden = SUPABASE_URL !== PRODUCTION_SUPABASE_URL;
   if (link.hidden) return;
   const saved = campaigns.find(c => c.owner_id === user?.id && c.world_state?.narrative_mode === 'ashen-gate-memory-v1');
+  $('#gatehouseIntro').textContent = saved
+    ? 'Your Gatehouse adventure is saved. Pick up where you left off.'
+    : 'Mara guards the Gatehouse with an injured arm. Will you stop to help her?';
   link.querySelector('span').textContent = saved ? 'Continue adventure' : 'Start adventure';
   link.href = saved ? '/narrative?play=saved&campaign=' + encodeURIComponent(saved.id) : '/narrative?play=saved&start=1';
 }

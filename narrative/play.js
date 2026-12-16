@@ -12,24 +12,28 @@ export async function startNarrativePlay(doc, dependencies) {
     buttons[0].hidden=!!view;buttons[0].disabled=working;
     buttons[1].disabled=working||!view;buttons[2].hidden=!game.pending();buttons[2].disabled=working;
     if(!view)return;
+    doc.getElementById('resumeHint').hidden=view.turn!==1;
     doc.getElementById('goal').textContent=view.goal;
-    doc.getElementById('story').textContent=view.narrative;
+    doc.getElementById('story').textContent=view.turn===0 && !view.lastOutcome
+      ? 'Mara holds her injured arm against her chest. Ivo stands watch beside her. You have supplies to spare, but the archive key is still out there.'
+      : view.narrative;
     doc.getElementById('progress').textContent=`Attempt ${view.attempt} · Turn ${view.turn} of 12 · ${view.supplies} supplies · ${view.status==='won'?'Seal restored':view.status==='lost'?'Time ran out':view.location.replaceAll('_',' ')}`;
-    const choices=view.choices.map(choice=>{const button=doc.createElement('button');button.textContent=choice.label;button.dataset.choice=choice.id;
-      button.disabled=working||!!game.pending();button.addEventListener('click',()=>run(()=>game.act(choice.id),'Choice saved.'));return button;});
+    const choices=view.choices.map(choice=>{const button=doc.createElement('button');button.textContent=choice.id==='aid_guard'?'Treat Mara’s arm (1 supply)':choice.label;button.dataset.choice=choice.id;
+      button.disabled=working||!!game.pending();button.addEventListener('click',()=>run(()=>game.act(choice.id)));return button;});
     doc.getElementById('choices').replaceChildren(...choices);
     const cards=view.characters.map(character=>{
       const card=doc.createElement('article'),heading=doc.createElement('h3'),relation=doc.createElement('p'),memory=doc.createElement('p');
       heading.textContent=character.name;relation.textContent=`Trust ${character.trust>0?'+':''}${character.trust} · ${character.region===view.location?'Here':'Elsewhere'}`;
-      memory.textContent=character.memories.at(-1)?.text||'No witnessed action saved yet.';
+      memory.textContent=character.memories.at(-1)?.text||'No memories yet.';
       card.append(heading,relation,memory);return card;
     });
     doc.getElementById('memories').replaceChildren(...cards);
+    doc.getElementById('promise').hidden=!view.promise;
     doc.getElementById('promise').textContent=view.promise?`Promise: one defence supply · ${view.promise.status.toLowerCase()}`:'No outstanding promise.';
   }
   async function run(task,message) {
     if(working)return;working=true;render();status.textContent='Saving your choice…';
-    try{await task();status.textContent=message;}catch(error){status.textContent=messages[error.code]||'The action was not saved. Refresh or retry the pending action.';}
+    try{await task();status.textContent=message ?? `Turn ${game.view.turn} saved.`;}catch(error){status.textContent=messages[error.code]||'The action was not saved. Refresh or retry the pending action.';}
     finally{working=false;render();}
   }
   buttons[0].addEventListener('click',()=>run(()=>game.start(),'Adventure started.'));

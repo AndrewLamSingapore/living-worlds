@@ -43,7 +43,7 @@ export async function verifyNarrativeBrowser({browser,url,publicKey,admin}){
    try{
     await page.goto(origin);await page.getByRole('link',{name:/Start adventure.*The Gatehouse/}).click();
     await page.getByText('Adventure started.',{exact:true}).waitFor();
-    await page.locator('[data-choice="aid_guard"]').click();await page.getByText('Choice saved.',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'Treat Mara’s arm (1 supply)'}).click();await page.getByText('Turn 1 saved.',{exact:true}).waitFor();
     assert.match(await page.locator('#memories').innerText(),/Trust \+3/);assert.match(await page.locator('#story').innerText(),/treated her injury/);
     const userId=await page.evaluate(()=>{
      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('sb-')&&k.endsWith('-auth-token'))return JSON.parse(localStorage.getItem(k)).user.id;}

@@ -1,13 +1,28 @@
-/** The public route never initializes Auth or a saved narrative session. */
-const allowed=location.hostname==='living-worlds-git-private-tabletop-staging-andrew-lam-singapore.vercel.app'||/^living-worlds-[a-z0-9]+-andrew-lam-singapore\.vercel\.app$/.test(location.hostname);
-if(allowed&&new URLSearchParams(location.search).get('play')==='staging'){
-  try{
-    const response=await fetch('/api/tabletop-staging-config',{cache:'no-store',credentials:'same-origin'});
-    if(!response.ok)throw Error('disabled');
-    const config=await response.json();
-    if(!config.staging||config.supabaseUrl!=='https://wikcykvzeosaijizkakz.supabase.co')throw Error('wrong_target');
-    const [{createClient},{startNarrativePlay}]=await Promise.all([import('https://esm.sh/@supabase/supabase-js@2.95.0'),import('./play.js')]);
-    document.getElementById('controls').hidden=false;
-    await startNarrativePlay(document,{db:createClient(config.supabaseUrl,config.supabaseKey),url:config.supabaseUrl,key:config.supabaseKey,storage:localStorage});
-  }catch{document.getElementById('status').textContent='Private saved play is unavailable here.';}
-}else document.getElementById('status').textContent='This adventure is available in the private playtest.';
+import { PRODUCTION_SUPABASE_URL } from '../lib/game-backend-public.js';
+
+const params = new URLSearchParams(location.search);
+const publicPlay = params.get('play') === 'saved';
+const previewHost = /^living-worlds-(?:git-private-tabletop-staging|[a-z0-9]+)-andrew-lam-singapore\.vercel\.app$/.test(location.hostname);
+const staging = previewHost && params.get('play') === 'staging';
+const status = document.getElementById('status');
+
+if (publicPlay || staging) {
+  try {
+    const response = await fetch(staging ? '/api/tabletop-staging-config' : '/api/runtime-config', {cache:'no-store'});
+    if (!response.ok) throw Error('missing_config');
+    const config = await response.json();
+    const target = staging ? 'https://wikcykvzeosaijizkakz.supabase.co' : PRODUCTION_SUPABASE_URL;
+    if (config.supabaseUrl !== target || (staging && !config.staging)) throw Error('wrong_target');
+    if (staging) document.querySelector('header span').textContent = 'Private playtest · saves for seven days';
+    const [{createClient}, {startNarrativePlay}] = await Promise.all([import('https://esm.sh/@supabase/supabase-js@2'), import('./play.js')]);
+    document.getElementById('controls').hidden = false;
+    await startNarrativePlay(document, {
+      db:createClient(target, config.supabaseKey), url:target, key:config.supabaseKey, storage:localStorage,
+      requestedCampaign:params.get('campaign'), autoStart:publicPlay && params.get('start') === '1'
+    });
+  } catch {
+    status.textContent = 'Saved play could not open. Return to Living Worlds and try again.';
+  }
+} else {
+  status.textContent = 'Open your saved adventure from the Living Worlds homepage.';
+}

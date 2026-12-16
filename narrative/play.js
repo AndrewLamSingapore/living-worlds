@@ -3,7 +3,7 @@ export async function startNarrativePlay(doc, dependencies) {
   const game=createNarrativeClient(dependencies), status=doc.getElementById('status');
   const buttons=['start','refresh','retry'].map(id=>doc.getElementById(id));
   let working=false;
-  const messages={not_authenticated:'This private tester account is unavailable or expired. Your saved progress has not been changed.',
+  const messages={not_authenticated:'Your guest session is unavailable. Reopen this page in the browser where you started.',
     narrative_forbidden:'This account cannot play this campaign.',network_uncertain:'The connection is uncertain. Retry the pending action before choosing another.',
     narrative_stale_revision:'Another request advanced the adventure. The latest saved state has been loaded.',
     pending_request_needs_resolution:'Retry the pending action before making another choice.'};
@@ -35,7 +35,7 @@ export async function startNarrativePlay(doc, dependencies) {
   buttons[0].addEventListener('click',()=>run(()=>game.start(),'Adventure started.'));
   buttons[1].addEventListener('click',()=>run(()=>game.refresh(),'Saved adventure loaded.'));
   buttons[2].addEventListener('click',()=>run(()=>game.retry(),'Pending action recovered.'));
-  try{await game.connect();status.textContent=game.view?'Saved adventure loaded.':'Choose Start adventure to begin.';render();}
-  catch(error){status.textContent=messages[error.code]||'The private adventure could not connect. Reload to try again.';buttons[0].disabled=true;}
+  try{buttons[0].disabled=true;await game.connect();if(dependencies.autoStart && !game.view) { await run(()=>game.start(),'Adventure started.');return game; }status.textContent=game.view?'Saved adventure loaded.':'Choose Start adventure to begin.';render();}
+  catch(error){status.textContent=messages[error.code]||'The adventure could not connect. Reload to try again.';buttons[0].disabled=true;}
   return game;
 }

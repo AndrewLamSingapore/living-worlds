@@ -59,7 +59,7 @@ test('the adventure gateway leads with the saved story and keeps tabletop practi
     'the saved adventure is the primary action in the hero');
   assert.match(home, /href="#story-openings"/);
   assert.match(home, /characters remember what you do/);
-  assert.match(home, /play cards and move across the board/);
+  assert.match(home, /find the Watchtower clue, recover the ward key and restore the seal/);
   assert.match(home, /Guest progress stays with this browser/);
   const connecting = home.slice(home.indexOf('id="auth"'), home.indexOf('id="dashboard"'));
   assert.match(connecting, /href="\/tabletop\/practice"/, 'practice remains reachable before guest access connects');

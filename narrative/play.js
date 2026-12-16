@@ -13,7 +13,25 @@ export async function startNarrativePlay(doc, dependencies) {
     buttons[1].disabled=working||!view;buttons[2].hidden=!game.pending();buttons[2].disabled=working;
     if(!view)return;
     doc.getElementById('resumeHint').hidden=view.turn!==1;
-    doc.getElementById('goal').textContent=view.goal;
+    const won=view.status==='won', lost=view.status==='lost';
+    doc.getElementById('goal').textContent=won?'You restored the Gatehouse seal.':lost?'Time ran out before the seal was restored.':'Restore the Gatehouse seal within 12 turns.';
+    const keyStep=doc.getElementById('keyStep'), sealStep=doc.getElementById('sealStep');
+    keyStep.textContent=view.wardKey?'Archive key recovered':'Recover the archive key';
+    sealStep.textContent=won?'Seal restored':'Restore the seal with 1 supply';
+    for(const [step,done,current] of [[keyStep,view.wardKey,!view.wardKey],[sealStep,won,view.wardKey]]){
+      step.dataset.done=String(done);
+      if(current && !won && !lost) step.setAttribute('aria-current','step');
+      else step.removeAttribute('aria-current');
+    }
+    const next=doc.getElementById('nextGoal');
+    next.hidden=won || lost;
+    if(!next.hidden){
+      if(!view.supplies) next.textContent='You have no supplies left to restore the seal this attempt.';
+      else if(view.wardKey) next.textContent=view.location==='gatehouse'?'Use the key and 1 supply here at the gate.':'Bring the key back to the Gatehouse.';
+      else if(view.location==='archive') next.textContent='Take the ward key from its broken case.';
+      else if(view.location==='market') next.textContent='Follow the market road to the archive.';
+      else next.textContent=view.shortcutOpen?'Mara’s shortcut now leads straight to the archive.':'Reach the archive. Keep 1 supply for the seal.';
+    }
     doc.getElementById('story').textContent=view.turn===0 && !view.lastOutcome
       ? 'Mara holds her injured arm against her chest. Ivo stands watch beside her. You have supplies to spare, but the archive key is still out there.'
       : view.narrative;

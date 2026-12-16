@@ -43,7 +43,8 @@ export async function verifyNarrativeBrowser({browser,url,publicKey,admin}){
    try{
     await page.goto(origin);await page.getByRole('link',{name:/Start adventure.*The Gatehouse/}).click();
     await page.getByText('Adventure started.',{exact:true}).waitFor();
-    await page.locator('[data-choice="aid_guard"]').click();await page.getByText('Choice saved.',{exact:true}).waitFor();
+    assert.equal(await page.locator('[aria-current=step]').innerText(),'Recover the archive key');
+    await page.getByRole('button',{name:'Treat Mara’s arm (1 supply)'}).click();await page.getByText('Turn 1 saved.',{exact:true}).waitFor();
     assert.match(await page.locator('#memories').innerText(),/Trust \+3/);assert.match(await page.locator('#story').innerText(),/treated her injury/);
     const userId=await page.evaluate(()=>{
      for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(k.startsWith('sb-')&&k.endsWith('-auth-token'))return JSON.parse(localStorage.getItem(k)).user.id;}
@@ -61,6 +62,12 @@ export async function verifyNarrativeBrowser({browser,url,publicKey,admin}){
     assert.equal(await page.locator('#progress').innerText(),before.progress);
     assert.equal(await page.locator('#memories').innerText(),before.memories);
     await page.locator('[data-choice="request_help"]').click();await page.locator('[data-choice="take_shortcut"]').waitFor();
+    for(const [turn,choice] of ['take_shortcut','recover_key','return_gate','restore_seal'].entries()){
+      await page.locator('[data-choice="'+choice+'"]').click();
+      await page.getByText('Turn '+(turn+3)+' saved.',{exact:true}).waitFor();
+      if(choice==='recover_key') assert.equal(await page.locator('[aria-current=step]').innerText(),'Restore the seal with 1 supply');
+    }
+    assert.equal(await page.locator('#goal').innerText(),'You restored the Gatehouse seal.');
     const execution=await admin.from('npc_action_log').select('outcome').eq('campaign_id',stored.data.campaign_id);assert.equal(execution.error,null);assert.equal(execution.data.length,1);assert.equal(execution.data[0].outcome.effect,'open_shortcut');
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=document.documentElement.clientWidth+2),`narrative overflow at ${width}px`);
     const saved=await page.evaluate(()=>Object.keys(localStorage).filter(k=>k.startsWith('living-worlds-narrative-v1:')).map(k=>localStorage.getItem(k)));

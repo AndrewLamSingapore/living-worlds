@@ -17,7 +17,7 @@ export async function startNarrativePlay(doc, dependencies) {
     doc.getElementById('story').textContent=view.turn===0 && !view.lastOutcome
       ? 'Mara holds her injured arm against her chest. Ivo stands watch beside her. You have supplies to spare, but the archive key is still out there.'
       : view.narrative;
-    doc.getElementById('progress').textContent=`Attempt ${view.attempt} · Turn ${view.turn} of 12 · ${view.supplies} supplies · ${view.status==='won'?'Seal restored':view.status==='lost'?'Time ran out':view.location.replaceAll('_',' ')}`;
+    doc.getElementById('progress').textContent=`${view.attempt>1?`Attempt ${view.attempt} · `:''}Turn ${view.turn} of 12 · ${view.supplies} supplies · ${view.status==='won'?'Seal restored':view.status==='lost'?'Time ran out':view.location.replaceAll('_',' ')}`;
     const choices=view.choices.map(choice=>{const button=doc.createElement('button');button.textContent=choice.id==='aid_guard'?'Treat Mara’s arm (1 supply)':choice.label;button.dataset.choice=choice.id;
       button.disabled=working||!!game.pending();button.addEventListener('click',()=>run(()=>game.act(choice.id)));return button;});
     doc.getElementById('choices').replaceChildren(...choices);
@@ -33,8 +33,10 @@ export async function startNarrativePlay(doc, dependencies) {
   }
   async function run(task,message) {
     if(working)return;working=true;render();status.textContent='Saving your choice…';
-    try{await task();status.textContent=message ?? `Turn ${game.view.turn} saved.`;}catch(error){status.textContent=messages[error.code]||'The action was not saved. Refresh or retry the pending action.';}
+    let saved=false;
+    try{await task();saved=true;status.textContent=message ?? `Turn ${game.view.turn} saved.`;}catch(error){status.textContent=messages[error.code]||'The action was not saved. Refresh or retry the pending action.';}
     finally{working=false;render();}
+    if(saved && !message) doc.getElementById('story').focus();
   }
   buttons[0].addEventListener('click',()=>run(()=>game.start(),'Adventure started.'));
   buttons[1].addEventListener('click',()=>run(()=>game.refresh(),'Saved adventure loaded.'));

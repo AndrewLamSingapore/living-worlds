@@ -19,8 +19,10 @@ if (practicePlay) {
     const { startPracticeAdventure } = await import('./tabletop-practice.js');
     await startPracticeAdventure(document);
   }
-  const {mountCharacterDemo}=await import('./character-demo.js');
-  mountCharacterDemo(document);
+  if (new URLSearchParams(location.search).get('tutorial') !== '1') {
+    const { mountCharacterDemo } = await import('./character-demo.js');
+    mountCharacterDemo(document);
+  }
 } else if (localPlay) {
   const { startLocalPlay } = await import('./tabletop-local.js');
   await startLocalPlay(document);

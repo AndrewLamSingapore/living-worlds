@@ -56,7 +56,7 @@ export function practiceResult(current) {
   return 'You begin at the Gatehouse with three action points. Each move and card costs one point.';
 }
 
-export async function startTabletopPlay(doc, controller, { mode = 'local', saveOnDevice = false } = {}) {
+export async function startTabletopPlay(doc, controller, { mode = 'local', saveOnDevice = false, guided = false } = {}) {
   if (!['local', 'staging', 'practice'].includes(mode) || !controller) throw new TypeError('Playable controller required');
   const staging = mode === 'staging';
   const practice = mode === 'practice';
@@ -124,6 +124,44 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
   doc.querySelector('.hand-panel').append(playButton);
   playButton.classList.add('local-play-card');
 
+  const guide = practice && !saveOnDevice ? doc.createElement('details') : null;
+  const guideText = doc.createElement('p');
+  const guideAction = makeButton(doc, '', 'gold-button');
+  const route = DEMO_STAGES.find(stage => stage.id === 'victory').actions;
+  let guideStep = 0;
+  let followingRoute = true;
+  const reasons = [
+    'The Watchtower has a clue. The path from the Gatehouse goes through Lantern Market.',
+    'From the market you can reach the Watchtower. Visiting it gives you the clue.',
+    'You found the Watchtower clue. The key is at the Old Archive, beyond Whisper Grove.',
+    'You have spent today’s three points. End the day to draw fresh cards and get three more points.',
+    'The archive is one move from the grove. Take the clue there.',
+    'You have the clue and you’re at the archive. Quiet Geometry lets you recover the key.',
+    'You have the key. Head back through the grove toward the Gatehouse.',
+    'Your points are spent. Begin the last day with a fresh hand.',
+    'Go through the market. You’ll need two points after this move to finish.',
+    'Return to the Gatehouse with the key. Keep your last point for the seal.',
+    'Play Sealweaver Thread here to repair the seal before nightfall.',
+  ];
+  if (guide) {
+    const summary = doc.createElement('summary');
+    summary.textContent = 'Learn to play';
+    guide.className = 'practice-guide';
+    guide.id = 'practice-guide';
+    guide.open = guided;
+    guide.addEventListener('toggle', () => render());
+    guideText.setAttribute('aria-live', 'polite');
+    guide.append(summary, guideText, guideAction);
+    doc.querySelector('.chapter-nav').before(guide);
+    guideAction.addEventListener('click', async () => {
+      if (!state()) return run(() => controller.start(), 'Practice started');
+      const action = route[guideStep];
+      if (followingRoute && action && controller.inspect(action).allowed) {
+        await run(() => controller.act(action), 'Action played');
+      }
+    });
+  }
+
   const characterPanel = staging ? doc.createElement('section') : null;
   if (characterPanel) {
     characterPanel.className = 'character-memory-panel';
@@ -149,6 +187,28 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
 
   function render() {
     const current = state();
+    if (guide) {
+      const action = route[guideStep];
+      guideAction.hidden = !!current && (!followingRoute || !action || current.status !== 'active');
+      doc.querySelector('.chapter-nav').hidden = guide.open && !guideAction.hidden;
+      guideAction.disabled = pendingUI;
+      if (!current) {
+        guideText.textContent = 'The Gatehouse seal is broken. Bring the key home before the third night falls. Follow the suggested moves or choose your own on the board. Reloading starts over.';
+        guideAction.textContent = 'Begin at the Gatehouse';
+      } else if (current.status !== 'active') {
+        guideText.textContent = practiceResult(current);
+      } else if (!followingRoute || !action) {
+        guideText.textContent = practiceNextStep(current);
+      } else {
+        const preview = controller.inspect(action);
+        guideAction.disabled = pendingUI || !preview.allowed;
+        guideText.textContent = `Day ${current.day} · ${REGIONS[current.location].name} · ${current.actionPoints} points left. ${reasons[guideStep]}`;
+        guideAction.textContent = action.type === 'MOVE'
+          ? `Move to ${REGIONS[action.destination].name} (1 point)`
+          : action.type === 'END_TURN' ? `Begin day ${current.day + 1}`
+          : `Play ${cardType(action.card_id).name} (1 point)`;
+      }
+    }
     if (characterPanel) {
       const title = doc.createElement('h2');
       title.textContent = 'Who remembers you';
@@ -246,6 +306,20 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
     try {
       const response = await task();
       if (response?.state) {
+        if (guide && response.event) {
+          const event = response.event;
+          const expected = route[guideStep];
+          if (event.type === 'START' || event.type === 'RESTART') {
+            guideStep = 0;
+            followingRoute = true;
+          } else if (expected && expected.type === event.type &&
+              (expected.type === 'END_TURN' || expected.destination === event.detail ||
+               expected.card_id?.split(':')[0] === event.detail)) {
+            guideStep++;
+          } else {
+            followingRoute = false;
+          }
+        }
         selectedRegion = response.state.location;
         selectedCard = null;
       }

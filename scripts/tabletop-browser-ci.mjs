@@ -36,7 +36,7 @@ async function verifyPublicContentPolicy() {
     if (target.pathname === '/api/runtime-config') return route.fulfill({status:200,json:{supabaseUrl:authOrigin,supabaseKey:'synthetic-public-test-key'}});
     let relative = target.pathname === '/' ? 'index.html' : target.pathname === '/tabletop/practice' ? 'tabletop/index.html' : target.pathname.slice(1);
     if (!/^[a-zA-Z0-9_./-]+$/.test(relative) || relative.split('/').some(x => x === '..' || x.startsWith('.')) || !contentTypes[extname(relative)]) return route.fulfill({status:404,body:'Not found'});
-    if (!(/^[a-zA-Z0-9_-]+\.(html|js|css|svg)$/.test(relative) || /^(src|tabletop|assets|supabase\/functions\/_shared)\//.test(relative))) return route.fulfill({status:404,body:'Not found'});
+    if (!(relative === 'lib/game-backend-public.js' || /^[a-zA-Z0-9_-]+\.(html|js|css|svg)$/.test(relative) || /^(src|tabletop|assets|supabase\/functions\/_shared)\//.test(relative))) return route.fulfill({status:404,body:'Not found'});
     try { return route.fulfill({status:200,headers:{...headers,'content-type':contentTypes[extname(relative)]},body:await readFile(join(root,relative))}); }
     catch { return route.fulfill({status:404,body:'Not found'}); }
   });
@@ -130,6 +130,24 @@ try {
   for (const width of [320, 390, 1360]) {
     await withFixture({ width, height: 850 }, verifyPracticeOpening);
     console.log(`PASS ${width}px practice opening: clear objective, first keyboard move, visible result and fresh reload`);
+  }
+  for (const width of [320, 1360]) {
+    await withFixture({ width, height: 850 }, async ({ page, fixture }) => {
+      await page.goto(new URL('/tabletop/practice?tutorial=1', fixture.url).href);
+      const guide = page.locator('#practice-guide');
+      const action = guide.getByRole('button');
+      await guide.getByRole('button', { name: 'Begin at the Gatehouse' }).waitFor();
+      await action.focus();
+      await action.press('Enter');
+      await page.waitForFunction(() => document.querySelector('#practice-guide button').textContent.includes('Lantern Market'));
+      for (let step = 1; step <= 11; step++) {
+        assert.ok(await action.isEnabled());
+        await action.press('Enter');
+        await page.locator('#announcement').filter({ hasText: `Practice step ${step}.` }).waitFor();
+      }
+      assert.match(await guide.innerText(), /restored the Gatehouse seal/);
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2));
+    });
   }
   await withFixture({ width: 1360, height: 850 }, async ({ page, fixture }) => {
     const start = page.getByRole('button', { name: 'Start adventure' });

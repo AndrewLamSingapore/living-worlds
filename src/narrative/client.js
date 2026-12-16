@@ -1,13 +1,13 @@
 /** Authenticated transport and retry journal. All game state comes from Edge. */
 const fail = code => { throw Object.assign(new Error(code),{code}); };
-export function createNarrativeClient({ db, url, key, storage, idFactory = () => crypto.randomUUID(), fetchImpl = fetch }) {
+export function createNarrativeClient({ db, url, key, storage, requestedCampaign, idFactory = () => crypto.randomUUID(), fetchImpl = fetch }) {
   let actorId, campaignId, reply = null, busy = false;
   const prefix = () => `living-worlds-narrative-v1:${actorId}:${campaignId}`;
   const pending = () => { try { return JSON.parse(storage.getItem(prefix()+':pending') || 'null'); } catch { fail('invalid_pending_request'); } };
   const checked = r => { if (r.error) fail('narrative_backend_unavailable'); return r.data; };
   async function identify(create = false) {
     let auth = await db.auth.getUser();
-    if ((auth.error || !auth.data.user) && create) { checked(await db.auth.signInAnonymously()); auth = await db.auth.getUser(); }
+    if ((auth.error || !auth.data.user) && create && !checked(await db.auth.getSession()).session) { checked(await db.auth.signInAnonymously()); auth = await db.auth.getUser(); }
     if (auth.error || !auth.data.user) fail('not_authenticated');
     if (actorId && actorId !== auth.data.user.id) fail('account_changed_reload_required');
     actorId = auth.data.user.id;
@@ -30,7 +30,8 @@ export function createNarrativeClient({ db, url, key, storage, idFactory = () =>
   async function connect() {
     await identify(true);
     const campaigns = checked(await db.from('campaigns').select('id,world_state').eq('owner_id',actorId).order('created_at',{ascending:false}));
-    campaignId = campaigns.find(c=>c.world_state?.narrative_mode==='ashen-gate-memory-v1')?.id;
+    campaignId = campaigns.find(c=>c.world_state?.narrative_mode==='ashen-gate-memory-v1' && (!requestedCampaign || c.id === requestedCampaign))?.id;
+    if (requestedCampaign && !campaignId) fail('narrative_forbidden');
     if (campaignId) {
       const sessions = checked(await db.from('narrative_sessions').select('id').eq('campaign_id',campaignId));
       if (sessions.length) await refresh();

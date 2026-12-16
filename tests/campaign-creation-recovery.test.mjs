@@ -17,7 +17,7 @@ function loadCampaignForm(insertResult, openCampaign = async () => {}) {
   };
   const context = vm.createContext({
     createTurnJournal,turnChoiceMarkup,createGuestRecovery: () => ({ start() {}, finish() {} }), createClient: () => db,
-    window: {}, document: { querySelector: element, querySelectorAll: selector => selector === '.starter' ? starters : [], createElement: element },
+    window: new EventTarget(), document: { querySelector: element, querySelectorAll: selector => selector === '.starter' ? starters : [], createElement: element },
     setTimeout, crypto: { randomUUID: () => 'id' }, openCampaignForTest: openCampaign,
   });
   const source = readFileSync(new URL('../app.js', import.meta.url), 'utf8').replace(/^import .*;\r?\n/gm, '').replace(/const backendResponse=[\s\S]*?const db=/, "const SUPABASE_URL='fixture',SUPABASE_KEY='fixture';const db=");

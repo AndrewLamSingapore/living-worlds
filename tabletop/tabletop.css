@@ -216,3 +216,4 @@ body{font-size:1rem;line-height:1.6}
 .practice-guide p { max-width: 55ch; line-height: 1.55; }
 .practice-guide button { min-height: 44px; white-space: normal; }
 .practice-guide :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }
+.chapter-nav[hidden], .practice-guide button[hidden] { display: none; }

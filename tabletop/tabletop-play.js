@@ -149,6 +149,7 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
     guide.className = 'practice-guide';
     guide.id = 'practice-guide';
     guide.open = guided;
+    guide.addEventListener('toggle', () => render());
     guideText.setAttribute('aria-live', 'polite');
     guide.append(summary, guideText, guideAction);
     doc.querySelector('.chapter-nav').before(guide);
@@ -189,6 +190,7 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
     if (guide) {
       const action = route[guideStep];
       guideAction.hidden = !!current && (!followingRoute || !action || current.status !== 'active');
+      doc.querySelector('.chapter-nav').hidden = guide.open && !guideAction.hidden;
       guideAction.disabled = pendingUI;
       if (!current) {
         guideText.textContent = 'The Gatehouse seal is broken. Bring the key home before the third night falls. Follow the suggested moves or choose your own on the board. Reloading starts over.';

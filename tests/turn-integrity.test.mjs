@@ -139,5 +139,11 @@ test('committed result is shown before the nonblocking snapshot reconciliation',
  assert.ok(submit.includes('showCommittedTurn(data,action);void openCampaign('));
  assert.ok(submit.includes('background:true,expectedTurn:data.turn'));
  assert.ok(app.includes("db.rpc('game_campaign_snapshot'"));
- assert.ok(app.includes('Number(campaign.world_state?.last_turn||0)!==expectedTurn'));
+ const refresh = app.slice(app.indexOf('async function openCampaign'), app.indexOf('function render(c,x)'));
+ assert.ok(refresh.includes("user?.id===actorId&&campaign?.id===id&&!turnInFlight&&Number(campaign.world_state?.last_turn||0)===expectedTurn"), 'background reconciliation is scoped to current actor, campaign and committed turn');
+ assert.ok(refresh.includes("Number(c.world_state?.last_turn||0)!==expectedTurn"), 'snapshot revision must match');
+ assert.match(refresh, /operation:'READ'[\s\S]*?if\(!current\(\)\)return;/, 'recheck freshness after the asynchronous scene read');
+ assert.ok(refresh.indexOf('campaign=c;') > refresh.indexOf("operation:'READ'"), 'shared state changes only after the scene read');
+ assert.ok(refresh.includes('if(!current())return;campaign=c;'), 'final freshness check guards the shared-state assignment');
+ assert.ok(refresh.includes('if(viewError&&background)return;'), 'failed background read cannot erase authoritative choices');
 });

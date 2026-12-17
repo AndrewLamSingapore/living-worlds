@@ -133,7 +133,14 @@ try {
   }
   for (const width of [320, 1360]) {
     await withFixture({ width, height: 850 }, async ({ page, fixture }) => {
-      await page.goto(new URL('/tabletop/practice?tutorial=1', fixture.url).href);
+      for (const path of ['/tabletop/practice', '/tabletop/practice?tutorial=1']) {
+        await page.goto(new URL(path, fixture.url).href);
+        const guide = page.locator('#practice-guide');
+        await guide.getByRole('heading', { name: 'Learn to play' }).waitFor({ state: 'visible' });
+        assert.equal(await guide.locator('details, summary').count(), 0);
+        assert.ok(await guide.locator('p').isVisible());
+        assert.ok(await page.locator('.chapter-nav').isVisible());
+      }
       const guide = page.locator('#practice-guide');
       const action = guide.getByRole('button');
       await guide.getByRole('button', { name: 'Begin at the Gatehouse' }).waitFor();
@@ -142,6 +149,7 @@ try {
       await page.waitForFunction(() => document.querySelector('#practice-guide button').textContent.includes('Lantern Market'));
       for (let step = 1; step <= 11; step++) {
         assert.ok(await action.isEnabled());
+        assert.ok(await page.locator('.chapter-nav').isVisible());
         await action.press('Enter');
         await page.locator('#announcement').filter({ hasText: `Practice step ${step}.` }).waitFor();
       }

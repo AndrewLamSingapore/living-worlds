@@ -64,3 +64,40 @@ test('knowledge rejects foreign, future, duplicate and non-synthetic sources',()
  {...request,observations:[{...observations[0],npcId:'unknown'}]}
  ])assert.equal(projectKnowledge(bad).kind,'unavailable');
 });
+
+test('indexed origin lookup preserves same-turn rejection, origin identity and separate recipients',()=>{
+ const observations=[obs('one','guard','gate','Open'),obs('two','guard','gate','Open'),{...obs('future','scout','gate','Closed'),turn:5}];
+ const reports=[
+   report('a',2,'guard','merchant','one'),
+   report('b',2,'guard','merchant','one'),
+   report('c',2,'guard','merchant','two'),
+   report('d',2,'merchant','scout','a'),
+   report('e',3,'merchant','scout','a'),
+   report('f',3,'guard','scout','one'),
+   report('g',3,'guard','captain','one'),
+   report('h',4,'scout','captain','future'),
+   report('i',6,'scout','captain','future')
+ ];
+ const r=projectKnowledge({...request,observations,reports});
+ assert.deepEqual(r.decisions,[
+   {id:'a',kind:'reported'},{id:'b',kind:'excluded',reason:'already_known_origin'},
+   {id:'c',kind:'reported'},{id:'d',kind:'excluded',reason:'source_not_yet_available'},
+   {id:'e',kind:'reported'},{id:'f',kind:'excluded',reason:'already_known_origin'},
+   {id:'g',kind:'reported'},{id:'h',kind:'excluded',reason:'source_not_yet_available'},
+   {id:'i',kind:'reported'}
+ ]);
+ assert.deepEqual(r.records.filter(x=>x.npcId==='merchant').map(x=>x.originId),['one','two']);
+ assert.deepEqual(projectKnowledge({...request,observations:[...observations].reverse(),reports:[...reports].reverse()}),r);
+});
+test('large scoped ledger accepts each unique origin once per recipient',()=>{
+ const observations=Array.from({length:500},(_,i)=>obs('origin-'+i,'guard','gate','Open'));
+ const reports=observations.flatMap((o,i)=>[
+   report('first-'+i,2,'guard','merchant',o.id),report('repeat-'+i,3,'guard','merchant',o.id)
+ ]);
+ const r=projectKnowledge({...request,observations,reports});
+ assert.equal(r.kind,'knowledge_projection');
+ assert.equal(r.records.length,1000);
+ assert.equal(r.decisions.filter(x=>x.kind==='reported').length,500);
+ assert.equal(r.decisions.filter(x=>x.reason==='already_known_origin').length,500);
+ assert.equal(r.records.filter(x=>x.npcId==='merchant').length,500);
+});

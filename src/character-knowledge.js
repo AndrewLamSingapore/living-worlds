@@ -23,8 +23,18 @@ export function projectKnowledge({mode,campaignId,throughTurn,roster,observation
  const ids=[...observations,...reports].map(x=>x.id);
  if(new Set(ids).size!==ids.length)return reject('duplicate_evidence_id');
  const ledger=new Map(), decisions=[];
+ // Index learned origin by recipient, only for this projection. Keep the
+ // original learned-turn boundary, including observations loaded out of order.
+ const learned=new Map();
+ function remember(record){
+   ledger.set(record.id,record);
+   let origins=learned.get(record.npcId);
+   if(!origins){origins=new Map();learned.set(record.npcId,origins);}
+   const previous=origins.get(record.originId);
+   if(previous===undefined||record.learnedTurn<previous)origins.set(record.originId,record.learnedTurn);
+ }
  for(const o of [...observations].sort((a,b)=>a.turn-b.turn||cmp(a.id,b.id))){
-   ledger.set(o.id,{id:o.id,npcId:o.npcId,claimId:o.claimId,content:o.content,learnedTurn:o.turn,
+   remember({id:o.id,npcId:o.npcId,claimId:o.claimId,content:o.content,learnedTurn:o.turn,
      originId:o.id,originNpcId:o.npcId,originTurn:o.turn,originChannel:o.channel,sourceId:null,
      provenance:[o.npcId],hops:0,kind:'firsthand_observation',shareable:o.shareable});
  }
@@ -36,10 +46,11 @@ export function projectKnowledge({mode,campaignId,throughTurn,roster,observation
    if(s.learnedTurn>=r.turn){exclude('source_not_yet_available');continue;}
    if(!s.shareable){exclude('claim_not_shareable');continue;}
    if(s.hops>=maxHops||s.provenance.includes(r.recipientId)){exclude('bounded_relay');continue;}
-   if([...ledger.values()].some(k=>k.npcId===r.recipientId&&k.originId===s.originId&&k.learnedTurn<=r.turn)){
+   const knownTurn=learned.get(r.recipientId)?.get(s.originId);
+   if(knownTurn!==undefined&&knownTurn<=r.turn){
      exclude('already_known_origin');continue;
    }
-   ledger.set(r.id,{...s,id:r.id,npcId:r.recipientId,learnedTurn:r.turn,sourceId:s.id,
+   remember({...s,id:r.id,npcId:r.recipientId,learnedTurn:r.turn,sourceId:s.id,
      provenance:[...s.provenance,r.recipientId],hops:s.hops+1,kind:'reported_claim'});
    decisions.push({id:r.id,kind:'reported'});
  }

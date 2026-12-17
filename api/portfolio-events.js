@@ -24,12 +24,16 @@ async function dispatchApproved(req, res) {
     return res.status(401).json({ error: 'unauthorized' });
   }
   try {
-    const result = await enqueueViaRelay(event);
+    const result = await enqueueViaRelay(event, { signal: AbortSignal.timeout(15000) });
     if (result.queued) return res.status(200).json({ queued: true, event_id: result.event_id });
-  } catch {
-    // An uncertain response is safe to retry with the identical event ID and payload.
+    return res.status(502).json({ error: 'portal_queue_unconfirmed', event_id: event.event_id });
+  } catch (error) {
+    // Return only the upstream status or a transport category to the authorized operator.
+    const status = /^Portfolio relay request failed: (\d{3})$/.exec(error.message)?.[1];
+    const timeout = ['TimeoutError', 'AbortError'].includes(error.name);
+    const reason = status ? 'portal_http_' + status : timeout ? 'portal_timeout' : 'portal_transport_failed';
+    return res.status(502).json({ error: reason, event_id: event.event_id });
   }
-  return res.status(502).json({ error: 'portal_queue_unconfirmed', event_id: event.event_id });
 }
 
 export default async function handler(req, res) {

@@ -43,11 +43,13 @@ export async function verifyMainTurnBrowser({browser,url,publicKey,admin,sql}){
    assert.equal(await page.locator(`[data-choice="quest:${journey.reportQuest}"]`).count(),0);
    // Delay the first background READ after it has obtained its old response.
    // The next committed action must remain authoritative when that READ returns.
-   let releaseRead, readArrived;const delayedRead=new Promise(resolve=>{readArrived=resolve;});const release=new Promise(resolve=>{releaseRead=resolve;});let captured=false;
-   await page.route('**/functions/v1/gm-turn',async route=>{const body=route.request().postDataJSON();if(!captured&&body.operation==='READ'&&body.campaign_id===journey.campaign){captured=true;const response=await route.fetch();readArrived();await release;await route.fulfill({response});}else await route.continue();});
+   let releaseRead, readArrived, readFinished;const delayedRead=new Promise(resolve=>{readArrived=resolve;});const release=new Promise(resolve=>{releaseRead=resolve;});const finished=new Promise(resolve=>{readFinished=resolve;});let captured=false;
+   await page.route('**/functions/v1/gm-turn',async route=>{const body=route.request().postDataJSON();if(!captured&&body.operation==='READ'&&body.campaign_id===journey.campaign){captured=true;const response=await route.fetch();readArrived();await release;try{await route.fulfill({response});}finally{readFinished();}}else await route.continue();});
    try{await choose(`travel:${journey.outbound}`);await Promise.race([delayedRead,new Promise((_,reject)=>{const timer=setTimeout(()=>reject(Error('Background READ was not observed')),15000);timer.unref();})]);await choose(`attack:${journey.absent}`);}finally{releaseRead();}
-   await page.unroute('**/functions/v1/gm-turn');await page.waitForFunction(()=>document.querySelector('#peoplePresent')?.innerText.includes('Vale'));
+   await finished;await page.unroute('**/functions/v1/gm-turn');
    await page.waitForFunction(()=>document.querySelector('#notice')?.textContent.includes('Turn 3 advanced'));
+   await page.waitForFunction(()=>!document.querySelector('#peoplePresent')?.innerText.includes('Iona'));
+   const latest=await admin.from('campaigns').select('world_state').eq('id',journey.campaign).single();assert.equal(latest.error,null);assert.equal(latest.data.world_state.last_turn,3);
    const archivePresent=await page.locator('#peoplePresent').innerText();assert.ok(!archivePresent.includes('Iona'));
    let won=await page.locator(`[data-choice="quest:${journey.quest}"]`).count()>0;for(let round=0;!won&&round<15;round++){await choose(`attack:${journey.absent}`);if(await page.locator(`[data-choice="quest:${journey.quest}"]`).count()){won=true;break;}}
    assert.ok(won);await choose(`quest:${journey.quest}`);await choose(`travel:${journey.homebound}`);await choose(`quest:${journey.reportQuest}`);

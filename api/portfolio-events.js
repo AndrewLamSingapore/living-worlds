@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { deliverPortfolioOutbox, enqueueViaRelay } from '../server/services/portfolioEventClient.js';
+import { deliverPortfolioOutbox, enqueueViaRelay, readRelayReceipt } from '../server/services/portfolioEventClient.js';
 
-// Operators can publish one pre-approved synthetic run without a database service key.
+// Operators can publish or observe settlement of one pre-approved synthetic run without a database service key.
 // The environment binds the event, expiry and token hash. No event body is accepted.
 async function dispatchApproved(req, res) {
   let approval;
@@ -23,7 +23,18 @@ async function dispatchApproved(req, res) {
   if (!token || !timingSafeEqual(createHash('sha256').update(token).digest(), Buffer.from(approval.token_sha256, 'hex'))) {
     return res.status(401).json({ error: 'unauthorized' });
   }
+  const action = req.query?.action;
+  if (action !== undefined && action !== 'receipt') return res.status(422).json({ error: 'invalid_action' });
+  // The approved event, never a request-supplied ID, selects the receipt.
+  if (action === 'receipt' && (Object.keys(req.query).length !== 1 || (req.body != null && req.body !== '' && !(typeof req.body === 'object' && !Array.isArray(req.body) && Object.keys(req.body).length === 0)))) {
+    return res.status(422).json({ error: 'invalid_receipt_selector' });
+  }
   try {
+    if (action === 'receipt') {
+      const result = await readRelayReceipt(event, { signal: AbortSignal.timeout(15000) });
+      if (result.available) return res.status(200).json(result);
+      return res.status(result.reason === 'receipt_not_found' ? 404 : 502).json(result);
+    }
     const result = await enqueueViaRelay(event, { signal: AbortSignal.timeout(15000) });
     if (result.queued) return res.status(200).json({ queued: true, event_id: result.event_id });
     return res.status(502).json({ error: 'portal_queue_unconfirmed', event_id: event.event_id });

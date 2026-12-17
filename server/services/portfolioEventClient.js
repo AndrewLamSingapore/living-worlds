@@ -46,6 +46,41 @@ export async function enqueueViaRelay(event, { url = configuration().relayUrl, t
   return { queued, event_id: event.event_id, relay: true, ...(queued ? {} : { reason: 'relay_did_not_acknowledge_queue' }) };
 }
 
+// Server-side only: the caller supplies a locally known event, not an arbitrary
+// producer identity. A settlement observation never proves model execution.
+export async function readRelayReceipt(event, { url = configuration().relayUrl, token = configuration().relayToken, fetchImpl = fetch, signal = AbortSignal.timeout(OPTIONAL_DELIVERY_TIMEOUT_MS) } = {}) {
+  assertContract('portfolio-event-v1', event);
+  if (event.source !== 'game-platform') throw new Error('Invalid receipt source');
+  if (!url || !token) return { available: false, reason: 'relay_not_configured' };
+  const endpoint = new URL(url);
+  if (endpoint.protocol !== 'https:' || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+    throw new Error('Invalid portfolio relay endpoint');
+  }
+  const response = await fetchImpl(url, {
+    method: 'POST', redirect: 'error', signal,
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+    body: JSON.stringify({ action: 'receipt', event_id: event.event_id }),
+  });
+  if (response.status === 404) return { available: false, reason: 'receipt_not_found' };
+  if (!response.ok) throw new Error(`Portfolio relay request failed: ${response.status}`);
+  const payload = await response.json();
+  const receipt = payload?.receipt;
+  if (payload?.ok !== true || !receipt ||
+      receipt.event_id !== event.event_id || receipt.correlation_id !== event.correlation_id ||
+      receipt.source !== event.source || receipt.evidence_level !== event.evidence_level ||
+      receipt.receipt_scope !== 'portal_relay_settlement' || receipt.independent_execution_verified !== false ||
+      !['PENDING', 'RETRY', 'DELIVERED', 'DEAD'].includes(receipt.relay_state) ||
+      (receipt.relay_state === 'DELIVERED'
+        ? typeof receipt.settled_at !== 'string' || !Number.isFinite(Date.parse(receipt.settled_at))
+        : receipt.settled_at !== null)) {
+    return { available: false, reason: 'invalid_relay_receipt' };
+  }
+  // Never forward arbitrary upstream properties or private payloads.
+  const { event_id, correlation_id, source, evidence_level, relay_state, settled_at } = receipt;
+  return { available: true, receipt: { event_id, correlation_id, source, evidence_level, relay_state, settled_at,
+    receipt_scope: 'portal_relay_settlement', independent_execution_verified: false } };
+}
+
 export async function enqueuePortfolioEvent(event, { fetchImpl = fetch, signal = AbortSignal.timeout(OPTIONAL_DELIVERY_TIMEOUT_MS) } = {}) {
   assertContract('portfolio-event-v1', event);
   const { supabaseUrl, serviceKey, relayUrl, relayToken } = configuration();

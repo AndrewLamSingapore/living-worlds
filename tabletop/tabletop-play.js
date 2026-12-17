@@ -56,7 +56,7 @@ export function practiceResult(current) {
   return 'You begin at the Gatehouse with three action points. Each move and card costs one point.';
 }
 
-export async function startTabletopPlay(doc, controller, { mode = 'local', saveOnDevice = false, guided = false } = {}) {
+export async function startTabletopPlay(doc, controller, { mode = 'local', saveOnDevice = false } = {}) {
   if (!['local', 'staging', 'practice'].includes(mode) || !controller) throw new TypeError('Playable controller required');
   const staging = mode === 'staging';
   const practice = mode === 'practice';
@@ -124,7 +124,7 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
   doc.querySelector('.hand-panel').append(playButton);
   playButton.classList.add('local-play-card');
 
-  const guide = practice && !saveOnDevice ? doc.createElement('details') : null;
+  const guide = practice && !saveOnDevice ? doc.createElement('section') : null;
   const guideText = doc.createElement('p');
   const guideAction = makeButton(doc, '', 'gold-button');
   const route = DEMO_STAGES.find(stage => stage.id === 'victory').actions;
@@ -144,14 +144,14 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
     'Play Sealweaver Thread here to repair the seal before nightfall.',
   ];
   if (guide) {
-    const summary = doc.createElement('summary');
-    summary.textContent = 'Learn to play';
+    const heading = doc.createElement('h2');
+    heading.id = 'practice-guide-title';
+    heading.textContent = 'Learn to play';
     guide.className = 'practice-guide';
     guide.id = 'practice-guide';
-    guide.open = guided;
-    guide.addEventListener('toggle', () => render());
+    guide.setAttribute('aria-labelledby', heading.id);
     guideText.setAttribute('aria-live', 'polite');
-    guide.append(summary, guideText, guideAction);
+    guide.append(heading, guideText, guideAction);
     doc.querySelector('.chapter-nav').before(guide);
     guideAction.addEventListener('click', async () => {
       if (!state()) return run(() => controller.start(), 'Practice started');
@@ -190,7 +190,6 @@ export async function startTabletopPlay(doc, controller, { mode = 'local', saveO
     if (guide) {
       const action = route[guideStep];
       guideAction.hidden = !!current && (!followingRoute || !action || current.status !== 'active');
-      doc.querySelector('.chapter-nav').hidden = guide.open && !guideAction.hidden;
       guideAction.disabled = pendingUI;
       if (!current) {
         guideText.textContent = 'The Gatehouse seal is broken. Bring the key home before the third night falls. Follow the suggested moves or choose your own on the board. Reloading starts over.';

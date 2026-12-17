@@ -5,6 +5,8 @@ const ECOSYSTEM_APPS={
   gamePlatform:'https://living-worlds-andrew-lam-singapore.vercel.app/',
   velyqua:'https://velyqua.vercel.app/',
   skyTablet:'https://sky-tablet.vercel.app/',
+  velyquaWebsite:'https://velyqua-website.vercel.app/',
+  maxwell:'https://maxwell-operations-toolkit.vercel.app/',
   github:'https://github.com/AndrewLamSingapore'
 };
 const current='gamePlatform'; // Stable identity on production and preview deployment domains.
@@ -35,8 +37,8 @@ function link(destination,label,placement){
   return a
 }
 const nav=document.createElement('nav');nav.className='ecosystem-nav';nav.setAttribute('aria-label','Lam ecosystem');
-nav.append(link('portal','The Portal','top_nav'),link('authorityEngine','Authority Engine','top_nav'),link('orqevia','ORQEVIA · 奥启维亚','top_nav'),link('gamePlatform','Living Worlds','top_nav'),link('velyqua','VELYQUA','top_nav'),link('skyTablet','Sky Tablet','top_nav'),link('github','GitHub','top_nav'));
-const related=document.createElement('details');related.className='public-related';const relatedTitle=document.createElement('summary');relatedTitle.textContent='More projects by Andrew Lam';related.append(relatedTitle,nav);document.querySelector('main')?.after(related);
+nav.append(link('portal','The Portal','top_nav'),link('authorityEngine','Authority Engine','top_nav'),link('orqevia','ORQEVIA · 奥启维亚','top_nav'),link('gamePlatform','Living Worlds','top_nav'),link('velyqua','VELYQUA','top_nav'),link('skyTablet','Sky Tablet','top_nav'),link('velyquaWebsite','VELYQUA website','top_nav'),link('maxwell','Maxwell','top_nav'),link('github','GitHub','top_nav'));
+const related=document.createElement('section');related.className='public-related';const relatedTitle=document.createElement('h2');relatedTitle.textContent='Related projects';related.append(relatedTitle,nav);document.querySelector('main')?.after(related);
 if(current==='portal'){
   const cta=link('gamePlatform','PLAY LIVING WORLDS →','portal_hero');cta.className='primary ecosystem-cta-primary';document.querySelector('.hero-actions')?.append(cta);
 }

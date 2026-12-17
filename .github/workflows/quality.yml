@@ -98,16 +98,15 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 24
-      - name: Wait for Vercel Git deployment
-        if: github.event_name == 'push'
-        run: sleep 45
       - name: Verify production
         env:
           LIVING_WORLDS_URL: https://living-worlds-andrew-lam-singapore.vercel.app
           EXPECTED_REVISION: ${{ github.event_name == 'push' && github.sha || '' }}
         run: |
-          for attempt in 1 2 3 4 5; do
+          attempts=5
+          if [ "$GITHUB_EVENT_NAME" = push ]; then attempts=7; fi
+          for attempt in $(seq 1 "$attempts"); do
             if npm run smoke:production; then exit 0; fi
-            if [ "$attempt" -lt 5 ]; then sleep 30; fi
+            if [ "$attempt" -lt "$attempts" ]; then sleep 30; fi
           done
           exit 1

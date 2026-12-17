@@ -97,6 +97,13 @@ async function verifyPracticeOpening({ page, fixture }) {
   const before = fixture.statistics().events;
   await page.goto(new URL('/tabletop/practice', fixture.url).href);
   await page.getByRole('button', { name: 'Start practice', exact: true }).waitFor();
+  const guide = page.locator('#practice-guide');
+  const objective = guide.getByText('Goal:', { exact: false });
+  assert.ok(await guide.isVisible());
+  assert.ok(await guide.getByRole('heading', { name: 'Learn to play' }).isVisible());
+  assert.ok(await objective.isVisible());
+  assert.match(await objective.innerText(), /Watchtower clue.*Old Archive.*third night/);
+  assert.ok(await page.locator('.chapter-nav').isVisible());
   assert.match(await page.locator('.intro-lead').innerText(), /recover the ward key.*third nightfall/);
   assert.equal(await page.locator('.game-grid').getAttribute('aria-label'), 'Adventure board');
   assert.equal(await page.locator('.campaign-panel').getAttribute('aria-label'), 'Your character and objectives');
@@ -106,6 +113,8 @@ async function verifyPracticeOpening({ page, fixture }) {
   await page.getByRole('button', { name: 'Start practice', exact: true }).click();
   await page.locator('#announcement').filter({ hasText: 'Practice step 0.' }).waitFor();
   assert.match(await page.locator('.chapter-nav-title small').innerText(), /Select Lantern Market/);
+  assert.ok(await objective.isVisible());
+  assert.ok(await page.locator('.chapter-nav').isVisible());
   const destination = page.locator('.region-list [data-region="lantern-market"]');
   await destination.focus();
   await destination.press('Enter');
@@ -116,6 +125,8 @@ async function verifyPracticeOpening({ page, fixture }) {
   await page.locator('#announcement').filter({ hasText: 'Practice step 1.' }).waitFor();
   assert.match(await page.locator('#momentStory').innerText(), /moved to Lantern Market\. 2 action points remain/);
   assert.match(await page.locator('.chapter-nav-title small').innerText(), /Reach the Watchtower/);
+  assert.ok(await objective.isVisible());
+  assert.ok(await page.locator('.chapter-nav').isVisible());
   assert.equal(await page.locator('#apValue').innerText(), '2 / 3');
   assert.equal(fixture.statistics().events, before, 'browser practice creates no server events');
   await page.reload();
@@ -146,6 +157,8 @@ try {
         await page.locator('#announcement').filter({ hasText: `Practice step ${step}.` }).waitFor();
       }
       assert.match(await guide.innerText(), /restored the Gatehouse seal/);
+      assert.ok(await guide.getByText('Goal:', { exact: false }).isVisible());
+      assert.ok(await page.locator('.chapter-nav').isVisible());
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth + 2));
     });
   }

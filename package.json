@@ -32,7 +32,7 @@
     "trigger": "verified-pull-request-merge"
   },
   "devDependencies": {
-    "@supabase/supabase-js": "2.95.0",
+    "@supabase/supabase-js": "2.120.0",
     "esbuild": "0.28.2",
     "playwright": "1.65.2"
   }

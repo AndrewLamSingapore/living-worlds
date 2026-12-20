@@ -87,15 +87,17 @@ function verifyResult(result, expectedSessionId = null) {
   return result;
 }
 
-// Existing receipts bind the action type, revision and public move detail.
-// Card instance identity is not recorded in legacy event details.
+// The immutable receipt contains the post-action private state. PLAY_CARD
+// appends the exact played instance to discard after all card effects, including
+// scout draws/reshuffles. Never infer instance identity from public card type.
 function verifyActionReceipt(result, body) {
   const receipt = verifyResult(result, body.session_id);
   const event = receipt.event;
   if (!event || event.revision !== receipt.revision ||
       receipt.revision !== body.expected_revision + 1 ||
       event.type !== body.action.type ||
-      (body.action.type === 'MOVE' && event.detail !== body.action.destination)) {
+      (body.action.type === 'MOVE' && event.detail !== body.action.destination) ||
+      (body.action.type === 'PLAY_CARD' && receipt.state.discard.at(-1) !== body.action.card_id)) {
     error('tabletop_request_conflict', 409);
   }
   return receipt;

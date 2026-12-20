@@ -21,7 +21,7 @@ The browser stores only the unresolved command, scoped by user and campaign. It 
 
 Apply migrations through the management API and preserve the hosted ledger's assigned versions. Fresh commissioning uses the source CLI migration filenames. Deploy `gm-turn` and `game-action` only to the approved staging project. The former validates tokens inside its body; it does not rely on the legacy gateway JWT verifier. Local CI uses `MAIN_TURN_ATOMIC=true` on its disposable stack. No production flag is enabled.
 
-Apply `main-turn-retention-upgrade.sql` to extend the existing hourly retention job to migrated campaigns and synthetic rehearsals. Access expires after seven days. The cleanup removes expired synthetic campaigns and anonymous testers with no other owned campaigns. There is no new paid service or scheduled job.
+Apply `main-turn-retention-upgrade.sql` to extend the existing hourly retention job to migrated campaigns and synthetic rehearsals. Access expires after seven days. The cleanup removes expired synthetic campaigns and anonymous testers with no other owned campaigns. There is no new paid service or scheduled job. This file is the canonical staging retention upgrade for tabletop, narrative and main-turn campaigns. The formerly identical narrative-retention-upgrade.sql is preserved in Git history (ab65ad364c2fdcc57e5645a208f3cd9f850b8738); use the canonical file for future staging setup. Do not replay or rename already applied ledger entries.
 
 A production rollout requires passing the joined SQL/Auth/browser gates, a migration rehearsal on a copy of the intended campaign, a tested backup and separate production cutover authorization. Do not enroll live campaigns merely because source CI passes.
 

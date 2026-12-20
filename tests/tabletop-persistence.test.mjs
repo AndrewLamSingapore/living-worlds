@@ -234,3 +234,62 @@ test('SQL contract uses private hands, member-read-only public tables and servic
   assert.match(edge, /auth\.getUser\(token\)/);
   assert.doesNotMatch(readFileSync(new URL('../tabletop/tabletop.js', import.meta.url), 'utf8'), /api-client|tabletop-action/);
 });
+
+
+test('reused action identifiers reject conflicting revision, type and destination', async () => {
+  const db = memoryRpc();
+  const started = await executeTabletopRequest(startBody(), owner, db.rpc);
+  const move = actionBody(started.session_id, 0, { type: 'MOVE', destination: 'lantern-market' });
+  const committed = await executeTabletopRequest(move, owner, db.rpc);
+  for (const conflict of [
+    { ...move, expected_revision: 1 },
+    { ...move, action: { type: 'END_TURN' } },
+    { ...move, action: { type: 'MOVE', destination: 'ashfield-crossing' } },
+  ]) await rejectCode(executeTabletopRequest(conflict, owner, db.rpc), 'tabletop_request_conflict', 409);
+  assert.deepEqual(await executeTabletopRequest(move, owner, db.rpc), committed);
+  assert.equal(db.sessions.get(started.session_id).state.revision, 1);
+});
+
+test('concurrent conflicting actions with one request ID return one success', async () => {
+  const db = memoryRpc();
+  const started = await executeTabletopRequest(startBody(), owner, db.rpc);
+  const rid = requestId();
+  const results = await Promise.allSettled([
+    executeTabletopRequest(actionBody(started.session_id, 0, { type: 'MOVE', destination: 'lantern-market' }, rid), owner, db.rpc),
+    executeTabletopRequest(actionBody(started.session_id, 0, { type: 'END_TURN' }, rid), owner, db.rpc),
+  ]);
+  assert.equal(results.filter(r => r.status === 'fulfilled').length, 1);
+  const rejected = results.find(r => r.status === 'rejected');
+  assert.equal(rejected.reason.code, 'tabletop_request_conflict');
+  assert.equal(db.sessions.get(started.session_id).state.revision, 1);
+});
+
+test('card receipt rejects another instance of the same card type', async () => {
+  const db = memoryRpc();
+  const started = await executeTabletopRequest(startBody(), owner, db.rpc);
+  const row = db.sessions.get(started.session_id);
+  // Arrange two real scout instances in hand without changing the card inventory.
+  const all = [...row.state.hand, ...row.state.deck, ...row.state.discard];
+  const scouts = all.filter(id => id.startsWith('scout:'));
+  assert.ok(scouts.length >= 2);
+  const other = all.find(id => !scouts.includes(id));
+  row.state.hand = [scouts[0], scouts[1], other];
+  row.state.deck = all.filter(id => !row.state.hand.includes(id));
+  row.state.discard = [];
+  const body = actionBody(started.session_id, 0, { type: 'PLAY_CARD', card_id: scouts[0] });
+  const conflicting = { ...body, action: { type: 'PLAY_CARD', card_id: scouts[1] } };
+  const results = await Promise.allSettled([
+    executeTabletopRequest(body, owner, db.rpc),
+    executeTabletopRequest(conflicting, owner, db.rpc),
+  ]);
+  assert.equal(results[0].status, 'fulfilled');
+  assert.equal(results[1].status, 'rejected');
+  assert.equal(results[1].reason.code, 'tabletop_request_conflict');
+  const committed = results[0].value;
+  assert.equal(committed.state.discard.at(-1), scouts[0]);
+  assert.equal(committed.event.detail, 'scout');
+  await rejectCode(executeTabletopRequest(conflicting, owner, db.rpc), 'tabletop_request_conflict', 409);
+  await executeTabletopRequest(actionBody(started.session_id, 1, { type: 'END_TURN' }), owner, db.rpc);
+  assert.deepEqual(await executeTabletopRequest(body, owner, db.rpc), committed);
+  assert.equal(row.state.revision, 2);
+});

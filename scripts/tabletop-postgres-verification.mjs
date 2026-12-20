@@ -93,10 +93,22 @@ export async function verifyTabletopPostgres({ database, owner, outsider, campai
   exec(service(`update public.campaign_members set status='ACTIVE' where campaign_id=${LITERAL(campaign)} and user_id=${LITERAL(owner)};`));
   pass('tabletop atomic concurrent writes and duplicate receipt', 'exactly one concurrent success at revision 1');
 
+  // Competing retries of the exact same UUID must commit only once.
+  const retryId = randomUUID();
+  const retryNext = applyTabletopAction(winner.state, { type: 'END_TURN', expected_revision: 1 }).state;
+  const retries = await Promise.all([0, 1].map(() => parallelSql(database,
+    commitCall(first.session_id, retryId, 1, 'END_TURN', retryNext))));
+  const retryWinner = JSON.parse(retries[0]);
+  assert.deepEqual(JSON.parse(retries[1]), retryWinner);
+  assert.equal(retryWinner.revision, 2);
+  assert.equal(exec(service(`select count(*) from public.tabletop_events where session_id=${LITERAL(first.session_id)};`)), '3');
+  assert.equal(exec(service(`select count(*) from private.tabletop_receipts where session_id=${LITERAL(first.session_id)};`)), '3');
+  pass('tabletop concurrent identical request', 'two SQL connections, one event and one receipt');
+
   // Original server rules calculate every subsequent state; PostgreSQL persists
   // each monotonic revision and private receipt, including terminal/restart.
-  let current = winner;
-  for (let i = 0; i < 3; i++) {
+  let current = retryWinner;
+  for (let i = 0; i < 2; i++) {
     const action = { type: 'END_TURN' };
     const next = applyTabletopAction(current.state, { ...action, expected_revision: current.revision }).state;
     current = JSON.parse(exec(commitCall(first.session_id, randomUUID(), current.revision, action.type, next)));

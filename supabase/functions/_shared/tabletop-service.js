@@ -87,6 +87,22 @@ function verifyResult(result, expectedSessionId = null) {
   return result;
 }
 
+// The immutable receipt contains the post-action private state. PLAY_CARD
+// appends the exact played instance to discard after all card effects, including
+// scout draws/reshuffles. Never infer instance identity from public card type.
+function verifyActionReceipt(result, body) {
+  const receipt = verifyResult(result, body.session_id);
+  const event = receipt.event;
+  if (!event || event.revision !== receipt.revision ||
+      receipt.revision !== body.expected_revision + 1 ||
+      event.type !== body.action.type ||
+      (body.action.type === 'MOVE' && event.detail !== body.action.destination) ||
+      (body.action.type === 'PLAY_CARD' && receipt.state.discard.at(-1) !== body.action.card_id)) {
+    error('tabletop_request_conflict', 409);
+  }
+  return receipt;
+}
+
 /** Authenticated actor ID is resolved by getUser() in the Edge wrapper. */
 export async function executeTabletopRequest(body, actorId, rpc) {
   validateTabletopRequest(body);
@@ -105,7 +121,7 @@ export async function executeTabletopRequest(body, actorId, rpc) {
     p_actor_id: actorId,
     p_request_id: body.operation === 'ACTION' ? body.client_request_id : null,
   });
-  if (read.receipt) return verifyResult(read.receipt, body.session_id); // Exact earlier reply, even after later turns.
+  if (read.receipt) return verifyActionReceipt(read.receipt, body); // Exact earlier reply, even after later turns.
   const prior = verifyResult(read, body.session_id);
   if (body.operation === 'SNAPSHOT') return prior;
   if (prior.state.revision !== body.expected_revision) error('stale_revision', 409);
@@ -117,12 +133,11 @@ export async function executeTabletopRequest(body, actorId, rpc) {
     if (cause instanceof TabletopRuleError) error(cause.code, cause.code === 'stale_revision' ? 409 : 422);
     throw cause;
   }
-  const committed = verifyResult(await call(rpc, 'tabletop_commit_action', {
+  const committed = verifyActionReceipt(await call(rpc, 'tabletop_commit_action', {
     p_session_id: body.session_id, p_actor_id: actorId,
     p_request_id: body.client_request_id, p_expected_revision: body.expected_revision,
     p_action_type: body.action.type, p_next_state: proposal.state,
-  }), body.session_id);
-  if (committed.revision !== body.expected_revision + 1) error('tabletop_corrupt_state', 503);
+  }), body);
   return committed;
 }
 

@@ -1,5 +1,5 @@
 /* Ecosystem alignment tokens v1.0.0 — copy-identical across independent apps. */
-:root{--eco-night:#080810;--eco-paper:#f3eee5;--eco-muted:#a9adbd;--eco-line:rgba(255,255,255,.14);--eco-violet:#a88bff;--eco-cyan:#71e8ff;--eco-space-1:8px;--eco-space-2:12px;--eco-space-3:18px;--eco-radius:999px}
+:root{--eco-night:#000000;--eco-paper:#FFFFFF;--eco-muted:#B3B3B3;--eco-line:#303030;--eco-violet:#B3B3B3;--eco-cyan:#FFFFFF;--eco-space-1:8px;--eco-space-2:12px;--eco-space-3:18px;--eco-radius:999px}
 .ecosystem-nav{width:min(1280px,calc(100% - 28px));margin:10px auto 0;display:flex;align-items:center;gap:6px;overflow-x:auto;padding:6px;border:1px solid var(--eco-line);border-radius:var(--eco-radius);background:rgba(8,8,16,.78);backdrop-filter:blur(16px);position:relative;z-index:8;scrollbar-width:none}
 .ecosystem-nav::-webkit-scrollbar{display:none}.ecosystem-nav a{white-space:nowrap;text-decoration:none;color:var(--eco-muted);font:700 14px/1 ui-sans-serif,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;padding:10px 12px;border-radius:var(--eco-radius);transition:color .2s ease,background .2s ease,transform .2s ease}
 .ecosystem-nav a:hover{color:var(--eco-paper);background:#ffffff0d;transform:translateY(-1px)}.ecosystem-nav a[aria-current=page]{color:var(--eco-paper);background:linear-gradient(135deg,#ffffff12,#a88bff18);box-shadow:inset 0 0 0 1px #ffffff10}
@@ -26,7 +26,6 @@
 
 
 /* ORQEVIA monochrome shared public cross-product navigation. */
-:root{--eco-night:#000000;--eco-paper:#FFFFFF;--eco-muted:#B3B3B3;--eco-line:#303030;--eco-violet:#B3B3B3;--eco-cyan:#FFFFFF}
 .ecosystem-nav{background:#000000;border-color:#303030}
 .ecosystem-nav a{font-size:1rem;min-height:44px;display:inline-flex;align-items:center}
 .ecosystem-nav a[aria-current=page]{background:#1A1A1A;box-shadow:inset 0 0 0 1px #777777}

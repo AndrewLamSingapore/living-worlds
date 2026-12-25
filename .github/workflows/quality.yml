@@ -38,7 +38,7 @@ jobs:
           node-version: 24
       - name: Fetch pinned disposable database image
         run: docker pull pgvector/pgvector@sha256:ac08538c6f8b9904c33c8224c5e5706dbe760aca29db1d096972b4052c22a75d
-      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1; immutable reviewed action
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v1; immutable reviewed action
         with:
           version: 2.121.0
       - name: Verify actual CLI fresh commissioning and full restore
@@ -60,7 +60,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci
-      - uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1; existing pinned action
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v1; existing pinned action
         with:
           version: 2.121.0
       - name: Verify runner-provided Chrome

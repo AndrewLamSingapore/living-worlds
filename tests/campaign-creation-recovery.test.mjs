@@ -7,7 +7,7 @@ import vm from 'node:vm';
 function loadCampaignForm(insertResult, openCampaign = async () => {}) {
   const elements = new Map();
   const element = selector => {
-    if (!elements.has(selector)) elements.set(selector, { value: 'sample', hidden: false, disabled: false, append() {} });
+    if (!elements.has(selector)) elements.set(selector, { value: 'sample', hidden: false, disabled: false, classList:{toggle(){}}, append() {} });
     return elements.get(selector);
   };
   const starters = [element('starter-a'), element('starter-b')];

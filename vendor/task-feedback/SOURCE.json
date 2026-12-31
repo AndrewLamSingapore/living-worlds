@@ -1,0 +1,18 @@
+{
+  "version": "1.0.0",
+  "repository": "AndrewLamSingapore/orqevia",
+  "sourceRevision": "6a23aa5f222e65a2bb8417b9b3b7b606dbd03fba",
+  "sourcePath": "clients/pwa/feedback",
+  "generated": true,
+  "files": {
+    "model.mjs": "b633c41080f203f35c0ad2fc780316e6c843e923d0f0022473fa819671fbd79e",
+    "model.d.mts": "71d7f515581b13e0d776f673dbdb6670234d754f4c70ea4e890c0a983b9b76af",
+    "web.mjs": "d2f5ed83f020be5bf47bb80dd0b8a02d92c4a65e089c9a9985afcf379412abd6",
+    "react.mjs": "43f7cd2ae69f4615d0764625e79e365a1ff5739be4e9226f19aaffa233fb36e9",
+    "react.d.mts": "df4a85c15a84f69cf6bd37a36d8628237e94a4973e914652105aa9f386d98188",
+    "native.mjs": "cfef7054782401c03fcabe1c55566014324faf8c3639a6e06af431f2a8e873c5",
+    "native.d.mts": "8cc7b9c9cc44f11d8f8d7a3fc67b0cf7cdb33f5543167fd4c2cd9104b20287b5",
+    "feedback.css": "aed8f0e6f462d791895cd9e0cc23a8a66e0bcd19ac228c3ce35d9bd19893bb06",
+    "verify.mjs": "b485ebafac81b5aab9c0601c2ff92efe7c1735a87d47635091f4e21ac2ef9b52"
+  }
+}

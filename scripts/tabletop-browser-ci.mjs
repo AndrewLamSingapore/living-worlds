@@ -20,7 +20,7 @@ async function verifyPublicContentPolicy() {
   const root = fileURLToPath(new URL('../', import.meta.url));
   const config = JSON.parse(await readFile(join(root, 'vercel.json'), 'utf8'));
   const headers = Object.fromEntries(config.headers.find(r => r.source === '/(.*)').headers.map(h => [h.key,h.value]));
-  const contentTypes = { '.html':'text/html', '.js':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.woff2':'font/woff2', '.jpg':'image/jpeg', '.mp3':'audio/mpeg' };
+  const contentTypes = { '.html':'text/html', '.js':'text/javascript', '.mjs':'text/javascript', '.css':'text/css', '.svg':'image/svg+xml', '.webp':'image/webp', '.png':'image/png', '.woff2':'font/woff2', '.jpg':'image/jpeg', '.mp3':'audio/mpeg' };
   const context = await browser.newContext({serviceWorkers:'block', viewport:{width:1280,height:850}});
   const violations = [], errors = [], modules = [];
   await context.exposeFunction('__publicPolicyViolation', detail => violations.push(detail));
@@ -36,7 +36,7 @@ async function verifyPublicContentPolicy() {
     if (target.pathname === '/api/runtime-config') return route.fulfill({status:200,json:{supabaseUrl:authOrigin,supabaseKey:'synthetic-public-test-key'}});
     let relative = target.pathname === '/' ? 'index.html' : target.pathname === '/tabletop/practice' ? 'tabletop/index.html' : target.pathname.slice(1);
     if (!/^[a-zA-Z0-9_./-]+$/.test(relative) || relative.split('/').some(x => x === '..' || x.startsWith('.')) || !contentTypes[extname(relative)]) return route.fulfill({status:404,body:'Not found'});
-    if (!(relative === 'lib/game-backend-public.js' || /^[a-zA-Z0-9_-]+\.(html|js|css|svg)$/.test(relative) || /^(src|tabletop|assets|supabase\/functions\/_shared)\//.test(relative))) return route.fulfill({status:404,body:'Not found'});
+    if (!(relative === 'lib/game-backend-public.js' || relative.startsWith('vendor/task-feedback/') || /^[a-zA-Z0-9_-]+\.(html|js|css|svg)$/.test(relative) || /^(src|tabletop|assets|supabase\/functions\/_shared)\//.test(relative))) return route.fulfill({status:404,body:'Not found'});
     try { return route.fulfill({status:200,headers:{...headers,'content-type':contentTypes[extname(relative)]},body:await readFile(join(root,relative))}); }
     catch { return route.fulfill({status:404,body:'Not found'}); }
   });

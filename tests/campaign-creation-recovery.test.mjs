@@ -7,7 +7,7 @@ import vm from 'node:vm';
 function loadCampaignForm(insertResult, openCampaign = async () => {}) {
   const elements = new Map();
   const element = selector => {
-    if (!elements.has(selector)) elements.set(selector, { value: 'sample', hidden: false, disabled: false, append() {} });
+    if (!elements.has(selector)) elements.set(selector, { value: 'sample', hidden: false, disabled: false, classList:{toggle(){}}, append() {} });
     return elements.get(selector);
   };
   const starters = [element('starter-a'), element('starter-b')];
@@ -16,6 +16,7 @@ function loadCampaignForm(insertResult, openCampaign = async () => {}) {
     from() { return { insert() { return this; }, select() { return this; }, single: insertResult }; },
   };
   const context = vm.createContext({
+    mountFeedback: root => ({update(value){root.textContent=value.failure||value.detail||'';root.dataset={state:value.state};}}),
     createTurnJournal,turnChoiceMarkup,createGuestRecovery: () => ({ start() {}, finish() {} }), createClient: () => db,
     window: new EventTarget(), document: { querySelector: element, querySelectorAll: selector => selector === '.starter' ? starters : [], createElement: element },
     setTimeout, crypto: { randomUUID: () => 'id' }, openCampaignForTest: openCampaign,
@@ -49,7 +50,7 @@ for (const failure of ['returned insert error', 'thrown insert error', 'thrown c
     }, async () => { throw new Error('creation failed'); });
     await form.submit();
     assert.equal(form.element('#notice').textContent, 'creation failed');
-    assert.equal(form.element('#notice').className, 'notice bad');
+    assert.equal(form.element('#notice').dataset.state, 'failed');
     assert.equal(form.submitter.disabled, false);
     assert.ok(form.starters.every(button => !button.disabled));
   });

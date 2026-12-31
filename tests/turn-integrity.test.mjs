@@ -131,7 +131,7 @@ test('the client can never leave the choice buttons permanently disabled', () =>
   assert.ok(submit.includes('buttons.forEach(button=>button.disabled=false)') || submit.includes('document.querySelectorAll(\'.choice\')'), 'buttons are re-enabled');
   assert.ok(submit.includes('await openCampaign(campaign.id)'), 'the authoritative scene is reloaded rather than patched client-side');
   assert.ok(/status===409|conflict/.test(submit), 'conflict responses are recognised');
-  assert.ok(indexHtml.includes('id="notice" class="notice" role="status"'), 'turn outcomes are announced through a live region');
+  assert.ok(indexHtml.includes('id="notice" class="notice"') && readFileSync(new URL('../vendor/task-feedback/web.mjs', import.meta.url), 'utf8').includes("status.setAttribute('role','status')"), 'turn outcomes are announced through the shared live region');
 });
 
 test('committed result is shown before the nonblocking snapshot reconciliation', () => {

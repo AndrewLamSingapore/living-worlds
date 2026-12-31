@@ -22,8 +22,8 @@ test('the site serves a robots policy instead of a 404', () => {
 
 test('turn outcomes are announced through a live region', () => {
   assert.ok(
-    html.includes('id="notice" class="notice" role="status" aria-live="polite" aria-atomic="true"'),
-    'the notice container is a polite live region',
+    html.includes('id="notice" class="notice"') && readFileSync(new URL('../vendor/task-feedback/web.mjs', import.meta.url), 'utf8').includes("status.setAttribute('aria-live','polite');status.setAttribute('aria-atomic','true')"),
+    'the shared notice status is polite and atomic',
   );
   assert.match(read('app.js'), /notice\('Resolving your action/);
 });
